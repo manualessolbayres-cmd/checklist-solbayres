@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Checklist — Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+.container { width: 100%; max-width: 480px; display: flex; flex-direction: column; align-items: center; gap: 36px; }
+.logo { font-size: 32px; }
+.logo-divider { width: 40px; height: 2px; background: var(--border); margin: 16px auto 0; border-radius: 1px; }
+
+.kpi-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.kpi-m { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+.kpi-m-num { font-family: var(--cond); font-size: 28px; font-weight: 800; line-height: 1; }
+.kpi-m-label { font-family: var(--cond); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.kpi-m.ok { border-color: rgba(63,185,80,.3); } .kpi-m.ok .kpi-m-num { color: var(--success); }
+.kpi-m.gris { border-color: rgba(110,127,150,.35); } .kpi-m.gris .kpi-m-num { color: var(--text); }
+.kpi-m.danger { border-color: rgba(248,81,73,.3); } .kpi-m.danger .kpi-m-num { color: var(--danger); }
+
+.access-cards { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.access-card { display: flex; align-items: center; gap: 20px; padding: 20px 22px; background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; text-decoration: none; color: var(--text); transition: all .2s; position: relative; overflow: hidden; }
+.access-card:hover { border-color: var(--gold); transform: translateY(-1px); }
+.access-card:active { transform: scale(.98); }
+.access-card.pronto { opacity: .45; pointer-events: none; }
+.card-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; }
+.access-card.primary .card-icon { background: rgba(232,160,32,.12); border-color: rgba(232,160,32,.3); }
+.card-body { flex: 1; min-width: 0; }
+.card-title { font-family: var(--cond); font-size: 20px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1; }
+.card-desc { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.card-arrow { color: var(--muted); flex-shrink: 0; transition: transform .2s, color .2s; }
+.access-card:hover .card-arrow { transform: translateX(4px); color: var(--gold); }
+.tag-pronto { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(232,160,32,.4); border-radius: 4px; padding: 2px 6px; display: inline-block; margin-top: 6px; }
+
+.user-row { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.link-pass { background: none; border: none; color: var(--muted); font-size: 12px; text-decoration: underline; cursor: pointer; font-family: inherit; }
+.link-pass:hover { color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div>
+    <div class="logo">Checklist <span>///</span> Solbayres</div>
+    <div class="logo-sub">Control de flota</div>
+    <div class="logo-divider"></div>
+  </div>
+
+  <div class="kpi-mini">
+    <div class="kpi-m ok"><div class="kpi-m-num" id="kpi-ctrl">—</div><div class="kpi-m-label">Controladas hoy</div></div>
+    <div class="kpi-m gris"><div class="kpi-m-num" id="kpi-sin">—</div><div class="kpi-m-label">Sin control</div></div>
+    <div class="kpi-m danger"><div class="kpi-m-num" id="kpi-roja">—</div><div class="kpi-m-label">En rojo</div></div>
+  </div>
+
+  <div class="access-cards" id="cards"></div>
+
+  <div class="user-row">
+    <div id="user-badge"></div>
+    <button type="button" class="link-pass" onclick="abrirPass()">Cambiar mi contraseña</button>
+  </div>
+  <div class="footer">Solbayres · Checklist de unidades</div>
+</div>
+
+<!-- Modal cambiar contraseña -->
+<div class="modal-bg" id="modal-pass" onclick="if (event.target === this) cerrarPass()">
+  <form class="modal" id="form-pass">
+    <h3>Cambiar contraseña</h3>
+    <div class="field"><label for="p-actual">Contraseña actual</label><input type="password" id="p-actual" autocomplete="current-password"></div>
+    <div class="field"><label for="p-nueva">Nueva (mínimo 6)</label><input type="password" id="p-nueva" autocomplete="new-password"></div>
+    <div class="field"><label for="p-rep">Repetir nueva</label><input type="password" id="p-rep" autocomplete="new-password"></div>
+    <div class="error-msg" id="p-err"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-sec" onclick="cerrarPass()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="p-btn">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_TODOS, 'Inicio');
+
+// Cuando se publica cada etapa, se pasa a true
+const DISPONIBLE = {
+  'checklist.html':    false, // Etapa 2
+  'dashboard.html':    false, // Etapa 3
+  'novedades.html':    false, // Etapa 4
+  'estadisticas.html': false, // Etapa 5
+  'config.html':       false  // Etapa 5
+};
+
+const CARDS = [
+  { href: 'checklist.html', icon: '✅', titulo: 'Hacer checklist', desc: 'Control diario de una unidad desde el celular o la tablet', roles: ROLES_CARGAN, primary: true },
+  { href: 'dashboard.html', icon: '🖥️', titulo: 'Pantalla de flota', desc: 'Todas las unidades listadas con su estado y gravedad', roles: ROLES_TODOS },
+  { href: 'novedades.html', icon: '🔧', titulo: 'Novedades', desc: 'Fallas abiertas, reiteradas y su seguimiento', roles: ROLES_TODOS },
+  { href: 'estadisticas.html', icon: '📈', titulo: 'Estadísticas', desc: 'Fallas más repetidas, cumplimiento y unidades problemáticas', roles: ROLES_STATS },
+  { href: 'config.html', icon: '⚙️', titulo: 'Configuración', desc: 'Unidades, ítems del checklist y usuarios', roles: ['admin'] }
+];
+
+function renderCards() {
+  const flecha = '<svg class="card-arrow" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+  document.getElementById('cards').innerHTML = CARDS.filter(function (c) { return c.roles.indexOf(session.rol) > -1; }).map(function (c) {
+    const listo = DISPONIBLE[c.href];
+    return '<a class="access-card' + (c.primary ? ' primary' : '') + (listo ? '' : ' pronto') + '" href="' + c.href + '"' + (listo ? '' : ' aria-disabled="true" tabindex="-1"') + '>' +
+      '<div class="card-icon">' + c.icon + '</div>' +
+      '<div class="card-body"><div class="card-title">' + esc(c.titulo) + '</div>' +
+      '<div class="card-desc">' + esc(c.desc) + '</div>' + (listo ? '' : '<div class="tag-pronto">Próximamente</div>') + '</div>' + flecha + '</a>';
+  }).join('');
+}
+
+async function cargarKPIs() {
+  try {
+    const d = await api('dashboard', {}, { retry: true });
+    document.getElementById('kpi-ctrl').textContent = d.kpis.controladas_hoy;
+    document.getElementById('kpi-sin').textContent = d.kpis.sin_control_hoy;
+    document.getElementById('kpi-roja').textContent = d.kpis.roja;
+  } catch (e) { /* los KPIs no son críticos en el inicio */ }
+}
+
+// ── Cambiar contraseña ──
+function abrirPass() { document.getElementById('modal-pass').classList.add('show'); document.getElementById('p-actual').focus(); }
+function cerrarPass() {
+  document.getElementById('modal-pass').classList.remove('show');
+  ['p-actual', 'p-nueva', 'p-rep'].forEach(function (id) { document.getElementById(id).value = ''; });
+  document.getElementById('p-err').classList.remove('show');
+}
+document.getElementById('form-pass').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const err = document.getElementById('p-err'), btn = document.getElementById('p-btn');
+  const actual = document.getElementById('p-actual').value, nueva = document.getElementById('p-nueva').value, rep = document.getElementById('p-rep').value;
+  err.classList.remove('show');
+  if (nueva.length < 6) { err.textContent = 'La nueva tiene que tener al menos 6 caracteres'; err.classList.add('show'); return; }
+  if (nueva !== rep) { err.textContent = 'Las contraseñas nuevas no coinciden'; err.classList.add('show'); return; }
+  btn.disabled = true; btn.textContent = 'Guardando...';
+  try {
+    await api('cambiarPassword', { actual: actual, nueva: nueva });
+    cerrarPass();
+    toast('Contraseña actualizada', 'ok');
+  } catch (ex) {
+    err.textContent = ex.message; err.classList.add('show');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Guardar';
+  }
+});
+
+if (session) {
+  renderUserBadge(session, 'user-badge');
+  renderCards();
+  cargarKPIs();
+}
+</script>
+</body>
+</html>

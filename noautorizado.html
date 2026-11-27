@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1117">
+<title>Sin acceso — Checklist Solbayres</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+body { display: flex; align-items: center; justify-content: center; padding: 24px; }
+.wrap { width: 100%; max-width: 400px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.logo { font-size: 14px; font-weight: 600; color: var(--muted); }
+.icon-wrap { width: 80px; height: 80px; border-radius: 50%; background: rgba(248,81,73,.1); border: 2px solid rgba(248,81,73,.3); display: flex; align-items: center; justify-content: center; font-size: 36px; }
+.titulo { font-family: var(--cond); font-size: 28px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--danger); }
+.desc { font-size: 15px; color: var(--muted); line-height: 1.6; max-width: 320px; }
+.desc strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">Checklist <span>///</span> Solbayres</div>
+  <div class="icon-wrap">🔒</div>
+  <div class="titulo">Acceso no autorizado</div>
+  <div class="desc" id="desc">No tenés permisos para acceder a este módulo.<br><br>Si creés que es un error, contactá a un <strong>administrador del sistema</strong>.</div>
+  <a class="btn btn-primary" href="index.html">← Volver al inicio</a>
+</div>
+<script src="common.js"></script>
+<script>
+const modulo = new URLSearchParams(window.location.search).get('modulo');
+if (modulo) {
+  document.getElementById('desc').innerHTML = 'No tenés permisos para acceder a <strong>' + esc(modulo) + '</strong>.<br><br>Si creés que es un error, contactá a un <strong>administrador del sistema</strong>.';
+}
+</script>
+</body>
+</html>
