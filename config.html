@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1117">
+<title>Configuración — Checklist Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1100px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.tabs { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+.tab { flex: 1; border: none; background: transparent; color: var(--muted); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 11px; border-radius: 9px; cursor: pointer; }
+.tab.on { background: var(--gold); color: #0d1117; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bar input, .bar select { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-family: inherit; font-size: 15px; padding: 9px 12px; outline: none; }
+.bar input { flex: 1; min-width: 140px; }
+.bar input:focus { border-color: var(--gold); }
+.bar .btn { padding: 10px 16px; font-size: 14px; }
+.cnt { font-size: 13px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 10px; border-bottom: 1px solid var(--border); background: var(--bg2); }
+td { padding: 10px; border-bottom: 1px solid rgba(42,49,64,.6); }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: rgba(232,160,32,.05); }
+tr.off td { opacity: .45; }
+td.int { font-family: var(--cond); font-size: 18px; font-weight: 800; }
+.auto { color: var(--muted); font-style: italic; }
+.tbl { overflow-x: auto; }
+.cat-block { overflow: hidden; }
+.cat-h { padding: 12px 14px; font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+.cat-h span { color: var(--muted); font-size: 13px; }
+.it-row { display: grid; grid-template-columns: 46px 1fr auto; gap: 4px 12px; padding: 11px 14px; border-bottom: 1px solid rgba(42,49,64,.6); cursor: pointer; align-items: center; }
+.it-row:last-child { border-bottom: none; }
+.it-row:hover { background: rgba(232,160,32,.05); }
+.it-row.off { opacity: .45; }
+.it-ord { font-family: var(--cond); font-size: 14px; color: var(--muted); }
+.it-desc { font-size: 14px; }
+.it-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Modal de edición */
+.modal.ed { max-width: 480px; max-height: 92dvh; overflow-y: auto; }
+.chk { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; padding: 4px 0; }
+.chk input { width: 20px; height: 20px; accent-color: var(--gold); }
+.aplica { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; }
+.field .aplica label { margin: 0; text-transform: none; letter-spacing: 0; font-family: 'Barlow', sans-serif; font-weight: 500; color: var(--text); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; background: var(--bg3); }
+.field .aplica label:has(input:checked) { border-color: var(--gold); color: var(--gold); background: rgba(232,160,32,.1); }
+.field .aplica input { width: 16px; height: 16px; padding: 0; margin: 0; background: none; border: none; accent-color: var(--gold); -webkit-appearance: checkbox; appearance: auto; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) {
+  .hide-sm { display: none; }
+  .it-row { grid-template-columns: 34px 1fr; }
+  .it-tags { grid-column: 2; justify-content: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Configu<span>ración</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="unidades">Unidades</button>
+    <button class="tab" data-t="items">Ítems</button>
+    <button class="tab" data-t="usuarios">Usuarios</button>
+  </div>
+  <div id="panel"><div class="loading"><div class="spinner"></div>Cargando…</div></div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if (event.target === this) cerrar()">
+  <form class="modal ed" id="form" onsubmit="event.preventDefault(); guardar();"></form>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(['admin'], 'Configuración');
+let tab = 'unidades', CAT = null, USR = null, editando = null;
+
+async function cargarCatalogo() { CAT = await api('adminCatalogo', {}, { retry: true }); }
+async function cargarUsuarios() { USR = await api('adminUsuarios', {}, { retry: true }); }
+
+async function mostrar(t) {
+  tab = t;
+  document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
+  const p = document.getElementById('panel');
+  try {
+    if (!CAT) { p.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>'; await cargarCatalogo(); }
+    if (t === 'usuarios' && !USR) { p.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>'; await cargarUsuarios(); }
+    ({ unidades: renderUnidades, items: renderItems, usuarios: renderUsuarios })[t]();
+  } catch (e) {
+    p.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>';
+  }
+}
+document.getElementById('tabs').addEventListener('click', function (e) { const b = e.target.closest('.tab'); if (b) mostrar(b.dataset.t); });
+
+function familiasConocidas() {
+  const s = {};
+  CAT.unidades.forEach(function (u) { s[u.familia || u.familia_auto] = 1; });
+  return Object.keys(s).filter(String).sort();
+}
+function modelosConocidos() {
+  const s = {};
+  CAT.unidades.forEach(function (u) { if (u.modelo) s[u.modelo] = 1; });
+  return Object.keys(s).sort();
+}
+
+// ═════════ UNIDADES ═════════
+function renderUnidades() {
+  const p = document.getElementById('panel');
+  p.innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="bar"><input type="search" id="q" placeholder="Buscar interno, dominio, modelo…"><select id="fam"><option value="">Todas las familias</option>' +
+    familiasConocidas().map(function (f) { return '<option>' + esc(f) + '</option>'; }).join('') + '</select>' +
+    '<button type="button" class="btn btn-primary" onclick="editarUnidad()">+ Unidad</button></div>' +
+    '<div class="cnt" id="cnt"></div><div class="panel tbl"><table><thead><tr><th>Interno</th><th>Dominio</th><th class="hide-sm">Modelo</th><th>Familia</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div></div>';
+  const pintar = function () {
+    const q = document.getElementById('q').value.trim().toLowerCase(), fam = document.getElementById('fam').value;
+    const l = CAT.unidades.filter(function (u) {
+      if (fam && (u.familia || u.familia_auto) !== fam) return false;
+      return !q || (u.interno + ' ' + u.dominio + ' ' + u.modelo).toLowerCase().indexOf(q) > -1;
+    }).sort(function (a, b) { return a.interno.localeCompare(b.interno, 'es', { numeric: true }); });
+    document.getElementById('cnt').textContent = l.length + ' unidades · ' + CAT.unidades.filter(function (u) { return u.activo; }).length + ' activas en total';
+    document.getElementById('tb').innerHTML = l.map(function (u) {
+      return '<tr class="' + (u.activo ? '' : 'off') + '" onclick="editarUnidad(\'' + esc(u.interno) + '\')"><td class="int">' + esc(u.interno) + '</td><td>' + esc(u.dominio) + '</td><td class="hide-sm">' + esc(u.modelo) + '</td>' +
+        '<td>' + (u.familia ? esc(u.familia) : '<span class="auto">' + esc(u.familia_auto) + ' (auto)</span>') + '</td><td>' + (u.activo ? '<span class="badge b-verde">Activa</span>' : '<span class="badge">Inactiva</span>') + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="empty">Sin resultados</td></tr>';
+  };
+  document.getElementById('q').addEventListener('input', pintar);
+  document.getElementById('fam').addEventListener('change', pintar);
+  pintar();
+}
+
+function editarUnidad(interno) {
+  const u = interno ? CAT.unidades.filter(function (x) { return x.interno === interno; })[0] : null;
+  editando = { tipo: 'unidad', nuevo: !u };
+  abrir('<h3>' + (u ? 'Unidad ' + esc(u.interno) : 'Nueva unidad') + '</h3>' +
+    '<div class="grid2"><div class="field"><label>Interno</label><input id="e-interno" inputmode="numeric" value="' + esc(u ? u.interno : '') + '"' + (u ? ' readonly style="opacity:.6"' : '') + ' required></div>' +
+    '<div class="field"><label>Dominio</label><input id="e-dominio" value="' + esc(u ? u.dominio : '') + '" style="text-transform:uppercase"></div></div>' +
+    '<div class="field"><label>Modelo</label><input id="e-modelo" list="dl-modelos" value="' + esc(u ? u.modelo : '') + '"><datalist id="dl-modelos">' + modelosConocidos().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>' +
+    '<div class="field"><label>Familia</label><input id="e-familia" list="dl-fam" value="' + esc(u ? u.familia : '') + '" placeholder="' + esc(u ? u.familia_auto : 'Vacío = se calcula por interno') + '"><datalist id="dl-fam">' + familiasConocidas().map(function (f) { return '<option value="' + esc(f) + '">'; }).join('') + '</datalist>' +
+    '<div class="hint">Define qué ítems del checklist le corresponden. Vacío = se calcula por número de interno.</div></div>' +
+    '<label class="chk"><input type="checkbox" id="e-activo"' + (!u || u.activo ? ' checked' : '') + '> Unidad activa (aparece en el checklist y en la pantalla)</label>');
+}
+
+// ═════════ ÍTEMS ═════════
+function renderItems() {
+  const p = document.getElementById('panel');
+  const cats = [], idx = {};
+  CAT.items.slice().sort(function (a, b) { return a.orden - b.orden; }).forEach(function (i) {
+    if (idx[i.categoria] === undefined) { idx[i.categoria] = cats.length; cats.push({ n: i.categoria, items: [] }); }
+    cats[idx[i.categoria]].items.push(i);
+  });
+  const act = CAT.items.filter(function (i) { return i.activo; }).length;
+  p.innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="bar"><div class="cnt" style="flex:1">' + CAT.items.length + ' ítems · ' + act + ' activos · ' + CAT.items.filter(function (i) { return i.critico && i.activo; }).length + ' críticos</div>' +
+    '<button type="button" class="btn btn-primary" onclick="editarItem()">+ Ítem</button></div>' +
+    cats.map(function (c) {
+      return '<div class="panel cat-block"><div class="cat-h">' + esc(c.n) + '<span>' + c.items.length + '</span></div>' +
+        c.items.map(function (i) {
+          const ap = i.aplica_a ? i.aplica_a.split(',').map(function (x) { return x.trim(); }).filter(String) : [];
+          return '<div class="it-row' + (i.activo ? '' : ' off') + '" onclick="editarItem(\'' + esc(i.id) + '\')"><div class="it-ord">' + i.orden + '</div>' +
+            '<div class="it-desc">' + esc(i.descripcion) + '</div><div class="it-tags">' +
+            (i.critico ? '<span class="badge critico">Crítico</span>' : '') +
+            (ap.length ? ap.map(function (a) { return '<span class="badge b-gold">' + esc(a) + '</span>'; }).join('') : '<span class="badge">Todas</span>') +
+            (i.activo ? '' : '<span class="badge">Inactivo</span>') + '</div></div>';
+        }).join('') + '</div>';
+    }).join('') + '</div>';
+}
+
+function editarItem(id) {
+  const i = id ? CAT.items.filter(function (x) { return x.id === id; })[0] : null;
+  editando = { tipo: 'item', id: i ? i.id : '' };
+  const ap = i && i.aplica_a ? i.aplica_a.split(',').map(function (x) { return x.trim(); }) : [];
+  const cats = Array.from(new Set(CAT.items.map(function (x) { return x.categoria; })));
+  const maxOrd = CAT.items.reduce(function (m, x) { return Math.max(m, x.orden); }, 0);
+  const opciones = familiasConocidas().map(function (f) { return ['Familia', f]; }).concat(modelosConocidos().map(function (m) { return ['Modelo', m]; }));
+  const extra = ap.filter(function (a) { return !opciones.some(function (o) { return o[1] === a; }); }).map(function (a) { return ['Otro', a]; });
+  abrir('<h3>' + (i ? 'Editar ítem' : 'Nuevo ítem') + '</h3>' +
+    '<div class="field"><label>Categoría</label><input id="e-cat" list="dl-cat" value="' + esc(i ? i.categoria : '') + '" required><datalist id="dl-cat">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist></div>' +
+    '<div class="field"><label>Descripción</label><input id="e-desc" maxlength="160" value="' + esc(i ? i.descripcion : '') + '" required></div>' +
+    '<div class="grid2"><div class="field"><label>Orden</label><input id="e-orden" type="number" inputmode="numeric" value="' + (i ? i.orden : maxOrd + 10) + '"></div><div></div></div>' +
+    '<label class="chk"><input type="checkbox" id="e-critico"' + (i && i.critico ? ' checked' : '') + '> <span><strong style="color:var(--danger)">Crítico</strong> — un NO OK deja la unidad NO APTA y abre la novedad en rojo</span></label>' +
+    '<div class="field"><label>Aplica a</label><div class="hint" style="margin:0 0 8px">Sin marcar nada = aplica a todas las unidades. Podés combinar familias y modelos.</div>' +
+      ['Familia', 'Modelo', 'Otro'].map(function (g) {
+        const ops = opciones.concat(extra).filter(function (o) { return o[0] === g; });
+        if (!ops.length) return '';
+        return '<div class="hint" style="margin:8px 0 6px">' + (g === 'Familia' ? 'Familias' : g === 'Modelo' ? 'Modelos' : 'Otros') + '</div><div class="aplica">' +
+          ops.map(function (o) { return '<label><input type="checkbox" class="e-ap" value="' + esc(o[1]) + '"' + (ap.indexOf(o[1]) > -1 ? ' checked' : '') + '>' + esc(o[1]) + '</label>'; }).join('') + '</div>';
+      }).join('') +
+    '</div>' +
+    '<label class="chk"><input type="checkbox" id="e-activo"' + (!i || i.activo ? ' checked' : '') + '> Ítem activo (desactivarlo lo saca del checklist sin borrar el historial)</label>');
+}
+
+// ═════════ USUARIOS ═════════
+function renderUsuarios() {
+  const p = document.getElementById('panel');
+  const l = USR.slice().sort(function (a, b) { return (b.activo - a.activo) || a.nombre.localeCompare(b.nombre); });
+  p.innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="bar"><div class="cnt" style="flex:1">' + USR.filter(function (u) { return u.activo; }).length + ' usuarios activos</div>' +
+    '<button type="button" class="btn btn-primary" onclick="editarUsuario()">+ Usuario</button></div>' +
+    '<div class="panel tbl"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th class="hide-sm">Turno</th><th class="hide-sm">Último ingreso</th></tr></thead><tbody>' +
+    l.map(function (u) {
+      return '<tr class="' + (u.activo ? '' : 'off') + '" onclick="editarUsuario(\'' + esc(u.id) + '\')"><td><strong>' + esc(u.nombre) + '</strong></td><td>' + esc(u.usuario) + '</td>' +
+        '<td><span class="badge' + (u.rol === 'admin' ? ' b-gold' : '') + '">' + esc(ROL_LABEL[u.rol] || u.rol) + '</span></td><td class="hide-sm">' + esc(u.turno || '—') + '</td>' +
+        '<td class="hide-sm">' + (u.ultimo_login ? esc(u.ultimo_login.slice(8, 10) + '/' + u.ultimo_login.slice(5, 7) + ' ' + u.ultimo_login.slice(11, 16)) : '<span class="auto">nunca</span>') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="hint">Permisos — Auditor: carga checklists · Jefe de turno / Jefe / Gerente: cargan, cierran novedades y ven estadísticas · Administrativo: cierra novedades · Administrador: todo.</div></div>';
+}
+
+function editarUsuario(id) {
+  const u = id ? USR.filter(function (x) { return x.id === id; })[0] : null;
+  const yo = u && u.id === session.id;
+  editando = { tipo: 'usuario', id: u ? u.id : '', yo: yo };
+  abrir('<h3>' + (u ? esc(u.nombre) : 'Nuevo usuario') + '</h3>' +
+    '<div class="field"><label>Nombre y apellido</label><input id="e-nombre" value="' + esc(u ? u.nombre : '') + '" required></div>' +
+    '<div class="field"><label>Usuario (para ingresar)</label><input id="e-usuario" autocapitalize="none" spellcheck="false" value="' + esc(u ? u.usuario : '') + '" required></div>' +
+    '<div class="grid2"><div class="field"><label>Rol</label><select id="e-rol"' + (yo ? ' disabled' : '') + '>' + ROLES_TODOS.map(function (r) { return '<option value="' + r + '"' + (u && u.rol === r ? ' selected' : '') + '>' + ROL_LABEL[r] + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label>Turno</label><select id="e-turno"><option value="">—</option>' + CAT.turnos.map(function (t) { return '<option' + (u && u.turno === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="field"><label>' + (u ? 'Nueva contraseña (vacío = no cambiar)' : 'Contraseña inicial (mínimo 6)') + '</label><input id="e-pass" type="text" autocomplete="off" spellcheck="false"' + (u ? '' : ' required minlength="6"') + '>' +
+    '<div class="hint">' + (u ? 'Si la cambiás, se cierran sus sesiones abiertas.' : 'Pasásela a la persona; después la puede cambiar desde el inicio.') + '</div></div>' +
+    '<label class="chk"><input type="checkbox" id="e-activo"' + (!u || u.activo ? ' checked' : '') + (yo ? ' disabled' : '') + '> Usuario activo</label>' +
+    (yo ? '<div class="hint">Es tu propio usuario: no podés quitarte el rol de administrador ni desactivarte.</div>' : ''));
+}
+
+// ═════════ Modal genérico ═════════
+function abrir(html) {
+  document.getElementById('form').innerHTML = html +
+    '<div class="error-msg" id="e-err"></div><div class="modal-actions"><button type="button" class="btn btn-sec" onclick="cerrar()">Cancelar</button><button type="submit" class="btn btn-primary" id="e-btn">Guardar</button></div>';
+  document.getElementById('modal').classList.add('show');
+  const first = document.querySelector('#form input:not([readonly]):not([type=checkbox])');
+  if (first && window.innerWidth > 600) first.focus();
+}
+function cerrar() { document.getElementById('modal').classList.remove('show'); editando = null; }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+function v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+function c(id) { const el = document.getElementById(id); return el && el.checked ? 'SI' : 'NO'; }
+
+async function guardar() {
+  const err = document.getElementById('e-err'), btn = document.getElementById('e-btn');
+  err.classList.remove('show');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    if (editando.tipo === 'unidad') {
+      await api('adminGuardarUnidad', { interno: v('e-interno'), dominio: v('e-dominio'), modelo: v('e-modelo'), familia: v('e-familia'), activo: c('e-activo') });
+      await cargarCatalogo();
+    } else if (editando.tipo === 'item') {
+      const ap = Array.from(document.querySelectorAll('.e-ap:checked')).map(function (x) { return x.value; }).join(',');
+      await api('adminGuardarItem', { id: editando.id, categoria: v('e-cat'), descripcion: v('e-desc'), orden: v('e-orden'), critico: c('e-critico'), aplica_a: ap, activo: c('e-activo') });
+      await cargarCatalogo();
+    } else {
+      const pass = document.getElementById('e-pass').value;
+      await api('adminGuardarUsuario', {
+        id: editando.id, nombre: v('e-nombre'), usuario: v('e-usuario'),
+        rol: editando.yo ? 'admin' : v('e-rol'), turno: v('e-turno'),
+        activo: editando.yo ? 'SI' : c('e-activo'), password: pass
+      });
+      await cargarUsuarios();
+    }
+    toast('Guardado', 'ok');
+    cerrar();
+    mostrar(tab);
+  } catch (e) {
+    err.textContent = e.message; err.classList.add('show');
+    btn.disabled = false; btn.textContent = 'Guardar';
+  }
+}
+
+if (session) { renderUserBadge(session, 'user-badge'); mostrar('unidades'); }
+</script>
+</body>
+</html>

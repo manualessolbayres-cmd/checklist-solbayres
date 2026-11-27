@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Hacer checklist — Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+body { padding-bottom: env(safe-area-inset-bottom); }
+.wrap { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.hidden { display: none !important; }
+
+/* Paso 1: unidad */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+.seg button { border: none; background: transparent; color: var(--muted); font-family: var(--cond); font-size: 15px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 10px 4px; border-radius: 9px; cursor: pointer; }
+.seg button.on { background: var(--gold); color: #0d1117; }
+.lbl { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.search { position: relative; }
+.search input { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 20px; font-family: var(--cond); font-weight: 700; letter-spacing: .04em; padding: 14px 16px 14px 46px; outline: none; -webkit-appearance: none; }
+.search input:focus { border-color: var(--gold); }
+.search svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.unit-list { display: flex; flex-direction: column; gap: 8px; }
+.unit-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; text-align: left; color: var(--text); width: 100%; font-family: inherit; }
+.unit-row:active { transform: scale(.99); border-color: var(--gold); }
+.unit-num { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .03em; min-width: 70px; line-height: 1; }
+.unit-info { flex: 1; min-width: 0; }
+.unit-fam { font-size: 14px; font-weight: 600; }
+.unit-sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit-tags { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.draft-banner { padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(232,160,32,.45); background: rgba(232,160,32,.08); display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.draft-banner .acts { display: flex; gap: 8px; }
+.draft-banner .btn { flex: 1; padding: 10px; font-size: 14px; }
+
+/* Paso 2: ítems */
+.unit-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.unit-card-top { display: flex; align-items: center; gap: 14px; }
+.unit-card .unit-num { font-size: 34px; }
+.warn { font-size: 13px; padding: 10px 12px; border-radius: 9px; background: rgba(210,153,34,.1); border: 1px solid rgba(210,153,34,.35); color: #e8c26a; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.progress { position: sticky; top: 57px; z-index: 40; background: rgba(13,17,23,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 10px 0; display: flex; align-items: center; gap: 12px; }
+.progress-bar { flex: 1; height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+.progress-txt { font-family: var(--cond); font-size: 16px; font-weight: 800; min-width: 64px; text-align: right; }
+.progress-nok { font-family: var(--cond); font-size: 13px; font-weight: 700; color: var(--danger); }
+.cat { overflow: hidden; }
+.cat-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.cat-name { flex: 1; font-family: var(--cond); font-size: 17px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.cat-count { font-family: var(--cond); font-size: 13px; font-weight: 700; color: var(--muted); }
+.cat-ok { font-family: var(--cond); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(63,185,80,.45); color: var(--success); background: rgba(63,185,80,.08); cursor: pointer; }
+.item { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; transition: background .2s; }
+.item:last-child { border-bottom: none; }
+.item.falta { background: rgba(232,160,32,.08); }
+.item-txt { font-size: 15px; line-height: 1.35; }
+.item-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.opts { display: grid; grid-template-columns: 1fr 1fr .7fr; gap: 8px; }
+.opt { min-height: 46px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); color: var(--muted); font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .05em; cursor: pointer; transition: all .12s; }
+.opt.ok.on { background: var(--success); border-color: var(--success); color: #0d1117; }
+.opt.no_ok.on { background: var(--danger); border-color: var(--danger); color: #fff; }
+.opt.na.on { background: #4a5568; border-color: #4a5568; color: #fff; }
+.obs { width: 100%; background: var(--bg); border: 1px solid rgba(248,81,73,.45); border-radius: 9px; color: var(--text); font-family: inherit; font-size: 15px; padding: 10px 12px; resize: vertical; min-height: 44px; outline: none; }
+.obs:focus { border-color: var(--danger); }
+.final { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.btn-save { width: 100%; padding: 17px; font-size: 18px; }
+
+/* Paso 3: resultado */
+.res { padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.res-icon { font-size: 54px; line-height: 1; }
+.res-title { font-family: var(--cond); font-size: 32px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.res-sub { color: var(--muted); font-size: 14px; }
+.res.apto { border-color: rgba(63,185,80,.45); } .res.apto .res-title { color: var(--success); }
+.res.con_observaciones { border-color: rgba(227,179,65,.45); } .res.con_observaciones .res-title { color: var(--amarilla); }
+.res.no_apto { border-color: rgba(248,81,73,.5); } .res.no_apto .res-title { color: var(--danger); }
+.nov-list { display: flex; flex-direction: column; }
+.nov-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.nov-row:last-child { border-bottom: none; }
+.nov-row .txt { flex: 1; }
+.acts-col { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Hacer <span>checklist</span></div>
+</div>
+
+<div class="wrap">
+  <div id="cargando" class="loading"><div class="spinner"></div>Cargando unidades…</div>
+
+  <!-- PASO 1: elegir unidad -->
+  <section id="paso-unidad" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div id="draft-banner"></div>
+    <div>
+      <div class="lbl">Turno</div>
+      <div class="seg" id="seg-turno"></div>
+    </div>
+    <div class="search">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="search" id="buscar" inputmode="numeric" placeholder="Buscar interno…" autocomplete="off">
+    </div>
+    <div class="chips" id="filtros">
+      <button type="button" class="chip on" data-f="pendientes">Pendientes hoy</button>
+      <button type="button" class="chip" data-f="todas">Todas</button>
+      <button type="button" class="chip" data-f="novedades">Con novedades</button>
+    </div>
+    <div class="unit-list" id="unit-list"></div>
+  </section>
+
+  <!-- PASO 2: ítems -->
+  <section id="paso-items" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div class="panel unit-card" id="unit-card"></div>
+    <div class="progress">
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+      <div class="progress-nok" id="prog-nok"></div>
+      <div class="progress-txt" id="prog-txt">0/0</div>
+    </div>
+    <div id="cats" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="panel final">
+      <div class="field">
+        <label for="obs-gral">Observaciones generales (opcional)</label>
+        <textarea id="obs-gral" rows="3" maxlength="500" placeholder="Algo más que quieras dejar registrado"></textarea>
+      </div>
+      <button type="button" class="btn btn-primary btn-save" id="btn-save" onclick="guardar()">Guardar checklist</button>
+    </div>
+  </section>
+
+  <!-- PASO 3: resultado -->
+  <section id="paso-resultado" class="hidden" style="display:flex;flex-direction:column;gap:16px"></section>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_CARGAN, 'Hacer checklist');
+const BORRADOR_KEY = 'ck_borrador';
+const BORRADOR_TTL = 12 * 60 * 60 * 1000;
+
+let INIT = null;          // respuesta de /init
+let FLOTA = {};           // interno -> estado (novedades, último control)
+let filtro = 'pendientes';
+let S = null;             // checklist en curso
+
+// ── Carga inicial ───────────────────────────────────────────────
+async function cargar() {
+  try {
+    INIT = await api('init', {}, { retry: true });
+    FLOTA = {};
+    INIT.flota.unidades.forEach(function (u) { FLOTA[u.interno] = u; });
+    document.getElementById('cargando').classList.add('hidden');
+    renderTurnos(INIT.turno_actual);
+    mostrarPaso('unidad');
+    renderBorrador();
+    renderUnidades();
+  } catch (e) {
+    document.getElementById('cargando').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div><br><button class="btn btn-primary" onclick="location.reload()">Reintentar</button>';
+  }
+}
+
+function mostrarPaso(p) {
+  ['unidad', 'items', 'resultado'].forEach(function (x) { document.getElementById('paso-' + x).classList.toggle('hidden', x !== p); });
+  window.scrollTo(0, 0);
+}
+
+// ── Turno ──────────────────────────────────────────────────────
+let turnoSel = '';
+function renderTurnos(actual) {
+  turnoSel = turnoSel || actual;
+  document.getElementById('seg-turno').innerHTML = INIT.turnos.map(function (t) {
+    return '<button type="button" class="' + (t === turnoSel ? 'on' : '') + '" onclick="setTurno(\'' + esc(t) + '\')">' + esc(t) + '</button>';
+  }).join('');
+}
+function setTurno(t) { turnoSel = t; renderTurnos(t); if (S) { S.turno = t; guardarBorrador(); } }
+
+// ── Lista de unidades ──────────────────────────────────────────
+function itemsPara(unidad) {
+  const fam = String(unidad.familia || '').toLowerCase(), mod = String(unidad.modelo || '').toLowerCase();
+  return INIT.items.filter(function (i) {
+    if (!i.aplica_a.length) return true;
+    return i.aplica_a.some(function (a) { a = a.toLowerCase(); return a === fam || a === mod; });
+  });
+}
+
+function hora(f) { return f ? f.slice(11, 16) : ''; }
+function fechaCorta(f) { if (!f) return ''; const p = f.slice(0, 10).split('-'); return p[2] + '/' + p[1]; }
+
+function tagsUnidad(st) {
+  let h = '';
+  if (st && st.controlada_hoy) h += '<span class="badge b-verde">✓ Hoy ' + esc(hora(st.ult_fecha)) + '</span>';
+  else if (st && st.ult_fecha) h += '<span class="badge">Últ. ' + esc(fechaCorta(st.ult_fecha)) + '</span>';
+  else h += '<span class="badge">Sin controles</span>';
+  if (st && st.novedades.length) h += '<span class="badge b-' + st.gravedad + '"><span class="dot g-' + st.gravedad + '"></span>' + st.novedades.length + ' nov.</span>';
+  return h;
+}
+
+function renderUnidades() {
+  const q = document.getElementById('buscar').value.trim().toLowerCase();
+  let lista = INIT.unidades.filter(function (u) {
+    const st = FLOTA[u.interno];
+    if (q) return (u.interno + ' ' + u.dominio + ' ' + u.familia + ' ' + u.modelo).toLowerCase().indexOf(q) > -1;
+    if (filtro === 'pendientes') return !(st && st.controlada_hoy);
+    if (filtro === 'novedades') return st && st.novedades.length;
+    return true;
+  });
+  const el = document.getElementById('unit-list');
+  if (!lista.length) {
+    el.innerHTML = '<div class="empty">' + (filtro === 'pendientes' && !q ? '🎉 Todas las unidades ya tienen el control de hoy' : 'No hay unidades que coincidan') + '</div>';
+    return;
+  }
+  el.innerHTML = lista.map(function (u) {
+    return '<button type="button" class="unit-row" onclick="elegirUnidad(\'' + esc(u.interno) + '\')">' +
+      '<div class="unit-num">' + esc(u.interno) + '</div>' +
+      '<div class="unit-info"><div class="unit-fam">' + esc(u.familia) + '</div><div class="unit-sub">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="unit-tags">' + tagsUnidad(FLOTA[u.interno]) + '</div></button>';
+  }).join('');
+}
+
+document.getElementById('buscar').addEventListener('input', renderUnidades);
+document.getElementById('filtros').addEventListener('click', function (e) {
+  const b = e.target.closest('.chip'); if (!b) return;
+  filtro = b.dataset.f;
+  document.querySelectorAll('#filtros .chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+  renderUnidades();
+});
+
+// ── Borrador local (si se cierra la app o se corta la señal) ────
+function leerBorrador() {
+  try {
+    const b = JSON.parse(localStorage.getItem(BORRADOR_KEY) || 'null');
+    if (!b || b.usuario !== session.id || Date.now() - b.ts > BORRADOR_TTL) return null;
+    return b;
+  } catch (e) { return null; }
+}
+function guardarBorrador() {
+  if (!S) return;
+  S.ts = Date.now();
+  try { localStorage.setItem(BORRADOR_KEY, JSON.stringify(S)); } catch (e) {}
+}
+function borrarBorrador() { localStorage.removeItem(BORRADOR_KEY); }
+
+function renderBorrador() {
+  const b = leerBorrador();
+  const el = document.getElementById('draft-banner');
+  if (!b) { el.innerHTML = ''; return; }
+  const n = Object.keys(b.resp).length;
+  el.innerHTML = '<div class="draft-banner"><div>📝 Tenés un checklist sin terminar de la unidad <strong>' + esc(b.interno) + '</strong> (' + n + ' ítems respondidos).</div>' +
+    '<div class="acts"><button class="btn btn-sec" onclick="descartarBorrador()">Descartar</button><button class="btn btn-primary" onclick="retomarBorrador()">Continuar</button></div></div>';
+}
+function descartarBorrador() { if (confirmar('¿Descartar el checklist sin terminar?')) { borrarBorrador(); renderBorrador(); } }
+function retomarBorrador() {
+  const b = leerBorrador(); if (!b) return;
+  const u = INIT.unidades.filter(function (x) { return x.interno === b.interno; })[0];
+  if (!u) { toast('Esa unidad ya no está activa', 'fail'); borrarBorrador(); renderBorrador(); return; }
+  S = b;
+  turnoSel = b.turno || turnoSel;
+  abrirChecklist(u);
+}
+function confirmar(msg) { return window.confirm(msg); }
+
+// ── Paso 2: checklist ──────────────────────────────────────────
+function elegirUnidad(interno) {
+  const u = INIT.unidades.filter(function (x) { return x.interno === interno; })[0];
+  if (!u) return;
+  const b = leerBorrador();
+  if (b && b.interno !== interno && Object.keys(b.resp).length) {
+    if (!confirmar('Tenés un checklist sin terminar de la unidad ' + b.interno + '. Si empezás otro, se descarta. ¿Seguir?')) return;
+  }
+  if (b && b.interno === interno) S = b;
+  else S = { interno: interno, usuario: session.id, req_id: nuevoReqId(), turno: turnoSel, km: '', horometro: '', obs: '', resp: {}, ts: Date.now() };
+  guardarBorrador();
+  abrirChecklist(u);
+}
+
+function abrirChecklist(u) {
+  S.items = itemsPara(u).map(function (i) { return i.id; });
+  const st = FLOTA[u.interno];
+  const novPorItem = {};
+  if (st) st.novedades.forEach(function (n) { novPorItem[n.item_id] = n; });
+
+  // Tarjeta de la unidad
+  let warn = '';
+  if (st && st.controlada_hoy) warn = '<div class="warn">Esta unidad ya se controló hoy a las ' + esc(hora(st.ult_fecha)) + ' (' + esc(st.ult_usuario) + '). Podés hacer otro control igual.</div>';
+  document.getElementById('unit-card').innerHTML =
+    '<div class="unit-card-top"><div class="unit-num">' + esc(u.interno) + '</div>' +
+    '<div class="unit-info"><div class="unit-fam">' + esc(u.familia) + '</div><div class="unit-sub">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + ' · Turno ' + esc(S.turno) + '</div></div>' +
+    (st && st.novedades.length ? '<span class="badge b-' + st.gravedad + '">' + st.novedades.length + ' abiertas</span>' : '') + '</div>' + warn +
+    '<div class="grid2"><div class="field"><label for="inp-km">Kilómetros</label><input id="inp-km" inputmode="numeric" placeholder="ej. 154320" value="' + esc(S.km) + '"></div>' +
+    '<div class="field"><label for="inp-hor">Horómetro</label><input id="inp-hor" inputmode="decimal" placeholder="opcional" value="' + esc(S.horometro) + '"></div></div>';
+  document.getElementById('inp-km').addEventListener('input', function () { S.km = this.value.replace(/[^\d]/g, ''); this.value = S.km; guardarBorrador(); });
+  document.getElementById('inp-hor').addEventListener('input', function () { S.horometro = this.value; guardarBorrador(); });
+  document.getElementById('obs-gral').value = S.obs || '';
+
+  // Ítems por categoría (respetando el orden configurado)
+  const porCat = [], idx = {};
+  INIT.items.forEach(function (i) {
+    if (S.items.indexOf(i.id) === -1) return;
+    if (idx[i.categoria] === undefined) { idx[i.categoria] = porCat.length; porCat.push({ nombre: i.categoria, items: [] }); }
+    porCat[idx[i.categoria]].items.push(i);
+  });
+  document.getElementById('cats').innerHTML = porCat.map(function (c, ci) {
+    return '<div class="panel cat" data-cat="' + ci + '">' +
+      '<div class="cat-head"><div class="cat-name">' + esc(c.nombre) + '</div><div class="cat-count" id="cc-' + ci + '"></div>' +
+      '<button type="button" class="cat-ok" onclick="todoOk(' + ci + ')">Resto OK</button></div>' +
+      c.items.map(function (i) {
+        const n = novPorItem[i.id];
+        let tags = '';
+        if (i.critico) tags += '<span class="badge critico">Crítico</span>';
+        if (n) tags += '<span class="badge b-' + n.gravedad + '"><span class="dot g-' + n.gravedad + '"></span>Abierta · ' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>';
+        return '<div class="item" id="it-' + esc(i.id) + '" data-cat="' + ci + '">' +
+          '<div class="item-txt">' + esc(i.descripcion) + '</div>' + (tags ? '<div class="item-tags">' + tags + '</div>' : '') +
+          '<div class="opts">' +
+            '<button type="button" class="opt ok" onclick="responder(\'' + esc(i.id) + '\',\'ok\')">OK</button>' +
+            '<button type="button" class="opt no_ok" onclick="responder(\'' + esc(i.id) + '\',\'no_ok\')">NO OK</button>' +
+            '<button type="button" class="opt na" onclick="responder(\'' + esc(i.id) + '\',\'na\')">N/A</button>' +
+          '</div><div class="obs-wrap"></div></div>';
+      }).join('') + '</div>';
+  }).join('');
+
+  S.items.forEach(pintarItem);
+  actualizarProgreso();
+  mostrarPaso('items');
+  history.pushState({ paso: 'items' }, '');
+}
+
+function pintarItem(id) {
+  const el = document.getElementById('it-' + id); if (!el) return;
+  const r = S.resp[id];
+  el.querySelectorAll('.opt').forEach(function (b) { b.classList.toggle('on', !!r && b.classList.contains(r.estado)); });
+  el.classList.remove('falta');
+  const w = el.querySelector('.obs-wrap');
+  if (r && r.estado === 'no_ok') {
+    if (!w.firstChild) {
+      w.innerHTML = '<textarea class="obs" rows="2" maxlength="300" placeholder="¿Qué se observa? (ayuda al taller)"></textarea>';
+      const ta = w.firstChild;
+      ta.value = r.obs || '';
+      ta.addEventListener('input', function () { S.resp[id].obs = ta.value; guardarBorrador(); });
+    }
+  } else {
+    w.innerHTML = '';
+  }
+}
+
+function responder(id, estado) {
+  const prev = S.resp[id];
+  S.resp[id] = { estado: estado, obs: prev && estado === 'no_ok' ? (prev.obs || '') : '' };
+  pintarItem(id);
+  if (estado === 'no_ok') { const ta = document.querySelector('#it-' + id + ' .obs'); if (ta && !ta.value) ta.focus(); }
+  actualizarProgreso();
+  guardarBorrador();
+}
+
+function todoOk(ci) {
+  document.querySelectorAll('.item[data-cat="' + ci + '"]').forEach(function (el) {
+    const id = el.id.slice(3);
+    if (!S.resp[id]) { S.resp[id] = { estado: 'ok', obs: '' }; pintarItem(id); }
+  });
+  actualizarProgreso();
+  guardarBorrador();
+}
+
+function actualizarProgreso() {
+  const tot = S.items.length;
+  const hechos = S.items.filter(function (id) { return S.resp[id]; }).length;
+  const nok = S.items.filter(function (id) { return S.resp[id] && S.resp[id].estado === 'no_ok'; }).length;
+  document.getElementById('prog-txt').textContent = hechos + '/' + tot;
+  document.getElementById('prog-fill').style.width = (tot ? hechos * 100 / tot : 0) + '%';
+  document.getElementById('prog-nok').textContent = nok ? nok + ' NO OK' : '';
+  document.querySelectorAll('.cat').forEach(function (c) {
+    const ci = c.dataset.cat, its = c.querySelectorAll('.item');
+    let n = 0; its.forEach(function (el) { if (S.resp[el.id.slice(3)]) n++; });
+    document.getElementById('cc-' + ci).textContent = n + '/' + its.length;
+  });
+  const btn = document.getElementById('btn-save');
+  btn.textContent = hechos < tot ? 'Faltan ' + (tot - hechos) + ' ítems' : 'Guardar checklist';
+}
+
+document.getElementById('obs-gral').addEventListener('input', function () { if (S) { S.obs = this.value; guardarBorrador(); } });
+
+// ── Guardar ────────────────────────────────────────────────────
+let guardando = false;
+async function guardar() {
+  if (guardando || !S) return;
+  const faltan = S.items.filter(function (id) { return !S.resp[id]; });
+  if (faltan.length) {
+    faltan.forEach(function (id) { document.getElementById('it-' + id).classList.add('falta'); });
+    document.getElementById('it-' + faltan[0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast('Faltan ' + faltan.length + ' ítems por responder', 'fail');
+    return;
+  }
+  const nokSinObs = S.items.filter(function (id) { return S.resp[id].estado === 'no_ok' && !String(S.resp[id].obs || '').trim(); }).length;
+  if (nokSinObs && !confirmar(nokSinObs + ' ítem(s) NO OK sin observación. Una descripción ayuda al taller. ¿Guardar igual?')) return;
+
+  guardando = true;
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  const datos = {
+    interno: S.interno, turno: S.turno, km: S.km, horometro: S.horometro, observaciones: S.obs,
+    respuestas: S.items.map(function (id) { return { item_id: id, estado: S.resp[id].estado, obs: S.resp[id].obs || '' }; })
+  };
+  try {
+    // Reintentar es seguro: el req_id evita que se guarde dos veces
+    const r = await api('guardarChecklist', { req_id: S.req_id, datos: JSON.stringify(datos) }, { retry: true });
+    const interno = S.interno;
+    borrarBorrador();
+    S = null;
+    mostrarResultado(interno, r);
+    refrescarFlota();
+  } catch (e) {
+    toast(e.message + ' — el checklist quedó guardado en el teléfono, probá de nuevo.', 'fail');
+    btn.disabled = false;
+    actualizarProgreso();
+  } finally {
+    guardando = false;
+  }
+}
+
+const RES = {
+  apto: { icon: '✅', titulo: 'Unidad apta' },
+  con_observaciones: { icon: '⚠️', titulo: 'Apta con observaciones' },
+  no_apto: { icon: '⛔', titulo: 'No apta' }
+};
+const TIPO_NOV = { nueva: 'Nueva', reiterada: 'Reiterada', reincidencia: 'Reincidencia', ya_reportada_hoy: 'Ya reportada hoy' };
+
+function mostrarResultado(interno, r) {
+  const res = RES[r.resultado] || RES.apto;
+  let nov = '';
+  const det = r.novedades && r.novedades.detalle ? r.novedades.detalle : [];
+  if (det.length) {
+    nov = '<div class="panel"><div class="cat-head"><div class="cat-name">Novedades generadas</div></div><div class="nov-list">' +
+      det.map(function (d) {
+        return '<div class="nov-row"><span class="dot g-' + d.gravedad + '"></span><div class="txt">' + esc(d.item) + '</div>' +
+          '<span class="badge b-' + d.gravedad + '">' + esc(TIPO_NOV[d.tipo] || d.tipo) + (d.reportes > 1 ? ' · ' + d.reportes : '') + '</span></div>';
+      }).join('') + '</div></div>';
+  }
+  document.getElementById('paso-resultado').innerHTML =
+    '<div class="panel res ' + esc(r.resultado) + '"><div class="res-icon">' + res.icon + '</div>' +
+    '<div class="res-title">' + res.titulo + '</div>' +
+    '<div class="res-sub">Unidad ' + esc(interno) + (r.total ? ' · ' + r.total + ' ítems · ' + (r.no_ok || 0) + ' NO OK' : '') + (r.duplicado ? ' · ya estaba guardado' : '') + '</div></div>' +
+    nov +
+    '<div class="acts-col"><button class="btn btn-primary" onclick="otroChecklist()">Hacer otro checklist</button>' +
+    '<a class="btn btn-sec" href="index.html">Ir al inicio</a></div>';
+  mostrarPaso('resultado');
+}
+
+async function refrescarFlota() {
+  try {
+    const d = await api('dashboard', {}, { retry: true });
+    FLOTA = {};
+    d.unidades.forEach(function (u) { FLOTA[u.interno] = u; });
+  } catch (e) {}
+}
+
+function otroChecklist() {
+  document.getElementById('buscar').value = '';
+  renderBorrador();
+  renderUnidades();
+  mostrarPaso('unidad');
+}
+
+// Botón "atrás" del celular: vuelve a la lista sin perder lo cargado
+window.addEventListener('popstate', function () {
+  if (!document.getElementById('paso-items').classList.contains('hidden')) {
+    renderBorrador();
+    renderUnidades();
+    mostrarPaso('unidad');
+  }
+});
+
+if (session) cargar();
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1117">
+<title>Estadísticas — Checklist Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1280px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+.head-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rango { font-size: 13px; color: var(--muted); margin-left: auto; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 14px 16px; }
+.t-num { font-family: var(--cond); font-size: 34px; font-weight: 800; line-height: 1; }
+.t-num small { font-size: 18px; color: var(--muted); font-weight: 700; }
+.t-lbl { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }
+.t-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+.grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+.grid2b { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.c-title { font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.c-sub { font-size: 12px; color: var(--muted); margin-top: -8px; }
+
+/* Columnas (cumplimiento diario) */
+.cols { position: relative; height: 200px; display: flex; align-items: flex-end; gap: 2px; padding-left: 34px; border-bottom: 1px solid var(--border); }
+.cols .gl { position: absolute; left: 34px; right: 0; border-top: 1px dashed rgba(110,127,150,.18); }
+.cols .gl span { position: absolute; left: -34px; top: -7px; width: 28px; text-align: right; font-size: 10px; color: var(--muted); }
+.col { flex: 1; position: relative; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+.col .b { width: 100%; max-width: 26px; margin: 0 auto; background: var(--gold); border-radius: 4px 4px 0 0; min-height: 2px; }
+.col:hover .b { filter: brightness(1.2); }
+.col.hoy .b { background: repeating-linear-gradient(135deg, var(--gold) 0 4px, rgba(232,160,32,.55) 4px 8px); }
+.x-lbls { display: flex; gap: 2px; padding-left: 34px; font-size: 10px; color: var(--muted); }
+.x-lbls span { flex: 1; min-width: 0; text-align: center; overflow: visible; white-space: nowrap; display: flex; justify-content: center; }
+.meta-line { position: absolute; left: 34px; right: 0; border-top: 2px solid var(--success); }
+.meta-line span { position: absolute; right: 0; top: -17px; font-size: 10px; color: var(--success); font-family: var(--cond); font-weight: 700; letter-spacing: .05em; }
+
+/* Barras horizontales */
+.hbars { display: flex; flex-direction: column; gap: 9px; }
+.hb { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 4px 10px; align-items: center; }
+.hb-lbl { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.hb-val { font-family: var(--cond); font-size: 15px; font-weight: 800; text-align: right; grid-row: span 2; }
+.hb-track { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.hb-fill { height: 100%; background: var(--gold); border-radius: 0 4px 4px 0; }
+
+/* Barra segmentada de resultados */
+.seg-bar { display: flex; height: 22px; border-radius: 5px; overflow: hidden; gap: 2px; background: var(--bg2); }
+.seg-bar div { height: 100%; }
+.seg-leg { display: flex; flex-direction: column; gap: 8px; }
+.seg-leg .r { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.seg-leg .r b { margin-left: auto; font-family: var(--cond); font-size: 16px; }
+.seg-leg .r small { color: var(--muted); width: 44px; text-align: right; }
+.sq { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 8px; border-bottom: 1px solid rgba(42,49,64,.6); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.int { font-family: var(--cond); font-size: 17px; font-weight: 800; }
+.tbl-wrap { overflow-x: auto; }
+
+#tip { position: fixed; pointer-events: none; background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; z-index: 200; display: none; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+#tip b { font-family: var(--cond); font-size: 14px; }
+
+@media (max-width: 960px) { .grid2, .grid2b { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .wrap { padding: 12px; } .t-num { font-size: 28px; } .rango { width: 100%; margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Estadís<span>ticas</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="head-row">
+    <div class="chips" id="f-dias">
+      <button class="chip" data-v="7">7 días</button>
+      <button class="chip on" data-v="30">30 días</button>
+      <button class="chip" data-v="90">90 días</button>
+      <button class="chip" data-v="365">1 año</button>
+    </div>
+    <div class="rango" id="rango"></div>
+  </div>
+  <div id="contenido"><div class="loading"><div class="spinner"></div>Calculando…</div></div>
+</div>
+<div id="tip"></div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_STATS, 'Estadísticas');
+const META_CUMPL = 100; // objetivo: todas las unidades controladas cada día
+let dias = 30;
+
+function fd(f) { return f.slice(8, 10) + '/' + f.slice(5, 7); }
+function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
+
+async function cargar() {
+  document.getElementById('contenido').innerHTML = '<div class="loading"><div class="spinner"></div>Calculando…</div>';
+  try {
+    const d = await api('estadisticas', { dias: dias }, { retry: true });
+    render(d);
+  } catch (e) {
+    document.getElementById('contenido').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>';
+  }
+}
+
+function tile(num, lbl, sub, color) {
+  return '<div class="panel tile"><div class="t-num"' + (color ? ' style="color:' + color + '"' : '') + '>' + num + '</div><div class="t-lbl">' + lbl + '</div>' + (sub ? '<div class="t-sub">' + sub + '</div>' : '') + '</div>';
+}
+
+function render(d) {
+  const k = d.kpis;
+  document.getElementById('rango').textContent = 'Del ' + fd(d.desde) + ' al ' + fd(d.hasta) + ' · ' + d.unidades_activas + ' unidades activas';
+
+  // ── Cumplimiento diario (columnas) ──
+  const gl = [0, 25, 50, 75, 100].map(function (v) { return '<div class="gl" style="bottom:' + v + '%"><span>' + v + '%</span></div>'; }).join('');
+  const cols = d.cumplimiento.map(function (c, i) {
+    const esHoy = i === d.cumplimiento.length - 1;
+    return '<div class="col' + (esHoy ? ' hoy' : '') + '" data-tip="<b>' + fd(c.fecha) + (esHoy ? ' (hoy, en curso)' : '') + '</b><br>' + c.controladas + ' de ' + c.total + ' unidades · ' + c.pct + '%<br>' + c.checklists + ' checklists">' +
+      '<div class="b" style="height:' + Math.min(c.pct, 100) + '%"></div></div>';
+  }).join('');
+  const paso = Math.ceil(d.cumplimiento.length / (window.innerWidth < 600 ? 6 : 12));
+  const xl = d.cumplimiento.map(function (c, i) { return '<span>' + (i % paso === 0 || i === d.cumplimiento.length - 1 ? fd(c.fecha) : '') + '</span>'; }).join('');
+
+  // ── Resultados (barra segmentada, colores de estado con etiqueta) ──
+  const r = d.resultados, totR = r.apto + r.con_observaciones + r.no_apto;
+  const RES = [['apto', 'Aptas', 'var(--success)'], ['con_observaciones', 'Con observaciones', 'var(--amarilla)'], ['no_apto', 'No aptas', 'var(--danger)']];
+  const segBar = totR ? RES.filter(function (x) { return r[x[0]]; }).map(function (x) {
+    return '<div style="flex:' + r[x[0]] + ';background:' + x[2] + '" data-tip="<b>' + x[1] + '</b><br>' + r[x[0]] + ' checklists · ' + pct(r[x[0]], totR) + '%"></div>';
+  }).join('') : '<div style="flex:1;background:var(--bg3)"></div>';
+  const segLeg = RES.map(function (x) {
+    return '<div class="r"><span class="sq" style="background:' + x[2] + '"></span>' + x[1] + '<b>' + r[x[0]] + '</b><small>' + pct(r[x[0]], totR) + '%</small></div>';
+  }).join('');
+
+  // ── Por turno ──
+  const maxT = Math.max.apply(null, Object.keys(d.por_turno).map(function (t) { return d.por_turno[t]; }).concat([1]));
+  const turnos = Object.keys(d.por_turno).map(function (t) {
+    const v = d.por_turno[t];
+    return '<div class="hb" data-tip="<b>' + esc(t) + '</b><br>' + v + ' checklists"><div class="hb-lbl">' + esc(t) + '</div><div class="hb-val">' + v + '</div><div class="hb-track"><div class="hb-fill" style="width:' + pct(v, maxT) + '%"></div></div></div>';
+  }).join('');
+
+  // ── Ítems con más fallas ──
+  const maxI = d.top_items.length ? d.top_items[0].veces : 1;
+  const items = d.top_items.length ? d.top_items.map(function (it) {
+    return '<div class="hb" data-tip="<b>' + esc(it.descripcion) + '</b><br>' + esc(it.categoria) + '<br>' + it.veces + ' veces NO OK en ' + it.unidades + ' unidad(es)">' +
+      '<div class="hb-lbl">' + (it.critico ? '<span class="badge critico">Crítico</span>' : '') + esc(it.descripcion) + '</div><div class="hb-val">' + it.veces + '</div>' +
+      '<div class="hb-track"><div class="hb-fill" style="width:' + pct(it.veces, maxI) + '%"></div></div></div>';
+  }).join('') : '<div class="empty">Sin fallas en el período 🎉</div>';
+
+  // ── Novedades abiertas por gravedad ──
+  const ag = d.abiertas_por_gravedad, totA = ag.roja + ag.naranja + ag.amarilla;
+  const GR = [['roja', 'Rojas', 'var(--danger)'], ['naranja', 'Naranjas', 'var(--naranja)'], ['amarilla', 'Amarillas', 'var(--amarilla)']];
+  const gBar = totA ? GR.filter(function (x) { return ag[x[0]]; }).map(function (x) { return '<div style="flex:' + ag[x[0]] + ';background:' + x[2] + '" data-tip="<b>' + x[1] + '</b><br>' + ag[x[0]] + ' novedades abiertas"></div>'; }).join('') : '<div style="flex:1;background:var(--bg3)"></div>';
+  const gLeg = GR.map(function (x) { return '<div class="r"><span class="sq" style="background:' + x[2] + '"></span>' + x[1] + '<b>' + ag[x[0]] + '</b><small>' + pct(ag[x[0]], totA) + '%</small></div>'; }).join('');
+
+  // ── Tablas ──
+  const tUnid = d.top_unidades.length ? '<table><thead><tr><th>Interno</th><th>Familia</th><th class="n">Abiertas</th><th class="n">Reportes</th><th class="n">Reinc.</th></tr></thead><tbody>' +
+    d.top_unidades.map(function (u) {
+      return '<tr><td class="int"><span class="dot g-' + esc(u.gravedad) + '" style="margin-right:6px"></span>' + esc(u.interno) + '</td><td>' + esc(u.familia) + '</td><td class="n">' + u.abiertas + '</td><td class="n">' + u.reportes + '</td><td class="n">' + (u.reincidencias || '—') + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="empty">Sin novedades en el período</div>';
+  const tAud = d.auditores.length ? '<table><thead><tr><th>Quién controló</th><th class="n">Checklists</th><th class="n">NO OK</th><th class="n">No aptas</th></tr></thead><tbody>' +
+    d.auditores.map(function (a) { return '<tr><td>' + esc(a.nombre) + '</td><td class="n">' + a.checklists + '</td><td class="n">' + a.no_ok + '</td><td class="n">' + a.no_apto + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">Sin checklists</div>';
+  const tFam = d.familias.length ? '<table><thead><tr><th>Familia</th><th class="n">Checklists</th><th class="n">NO OK</th><th class="n">NO OK / ck</th><th class="n">No aptas</th></tr></thead><tbody>' +
+    d.familias.map(function (f) { return '<tr><td>' + esc(f.familia) + '</td><td class="n">' + f.checklists + '</td><td class="n">' + f.no_ok + '</td><td class="n">' + (f.checklists ? (f.no_ok / f.checklists).toFixed(2) : '—') + '</td><td class="n">' + f.no_apto + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="empty">Sin checklists</div>';
+
+  document.getElementById('contenido').innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:14px">' +
+    '<div class="tiles">' +
+      tile(k.cumplimiento_promedio + '<small>%</small>', 'Cumplimiento diario promedio', 'Unidades controladas por día') +
+      tile(k.checklists, 'Checklists hechos', k.no_apto + ' con resultado no apto') +
+      tile(k.novedades_abiertas, 'Novedades abiertas', k.novedades_creadas + ' nuevas · ' + k.novedades_resueltas + ' resueltas en el período') +
+      tile(k.dias_promedio_resolucion === null ? '—' : k.dias_promedio_resolucion + '<small> d</small>', 'Tiempo medio de resolución', k.reincidencias + ' reincidencias en el período') +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="panel card"><div class="c-title">Cumplimiento diario</div><div class="c-sub">% de unidades activas con al menos un checklist en el día · la línea verde es el objetivo (100%)</div>' +
+        '<div class="cols">' + gl + '<div class="meta-line" style="bottom:' + META_CUMPL + '%"><span>OBJETIVO</span></div>' + cols + '</div><div class="x-lbls">' + xl + '</div></div>' +
+      '<div class="panel card"><div class="c-title">Resultado de los checklists</div><div class="seg-bar">' + segBar + '</div><div class="seg-leg">' + segLeg + '</div>' +
+        '<div class="c-title" style="margin-top:8px">Checklists por turno</div><div class="hbars">' + turnos + '</div></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="panel card"><div class="c-title">Ítems con más fallas</div><div class="c-sub">Veces marcado NO OK en el período</div><div class="hbars">' + items + '</div></div>' +
+      '<div class="panel card"><div class="c-title">Novedades abiertas hoy</div><div class="seg-bar">' + gBar + '</div><div class="seg-leg">' + gLeg + '</div>' +
+        '<div class="c-title" style="margin-top:8px">Unidades con más novedades</div><div class="tbl-wrap">' + tUnid + '</div></div>' +
+    '</div>' +
+    '<div class="grid2b">' +
+      '<div class="panel card"><div class="c-title">Por familia</div><div class="tbl-wrap">' + tFam + '</div></div>' +
+      '<div class="panel card"><div class="c-title">Por persona</div><div class="tbl-wrap">' + tAud + '</div></div>' +
+    '</div></div>';
+}
+
+// Tooltip único para todos los gráficos
+const tip = document.getElementById('tip');
+document.addEventListener('mousemove', function (e) {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.innerHTML = t.getAttribute('data-tip');
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(e.clientX + 14, window.innerWidth - w - 8) + 'px';
+  tip.style.top = Math.max(8, e.clientY - h - 12) + 'px';
+});
+
+document.getElementById('f-dias').addEventListener('click', function (e) {
+  const b = e.target.closest('.chip'); if (!b) return;
+  this.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+  dias = Number(b.dataset.v);
+  cargar();
+});
+
+if (session) { renderUserBadge(session, 'user-badge'); cargar(); }
+</script>
+</body>
+</html>

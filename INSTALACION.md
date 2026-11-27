@@ -1,4 +1,23 @@
-# Checklist Solbayres — Etapa 1: instalación
+# Checklist Solbayres — instalación y actualización
+
+## ⚡ Actualizar a la versión completa (si ya tenías la etapa 1 andando)
+1. **Backend:** en el editor de Apps Script, reemplazá todo `Code.gs` por el nuevo → Guardar →
+   *Implementar → Gestionar implementaciones → ✏️ → Versión: **Nueva versión** → Implementar*.
+   La URL **no cambia**: no hay que tocar `common.js`.
+2. **Frontend:** subí al repo todos los archivos del paquete (pisando los anteriores). No subas la carpeta `backend/`.
+3. En los celulares que ya tenían la app instalada, cerrala y volvela a abrir. Se actualiza sola.
+
+## Pantallas
+| Pantalla | Quién | Para qué |
+|---|---|---|
+| `checklist.html` | Auditor, jefes, gerente, admin | Control diario desde el celular/tablet. Guarda borrador si se corta la señal o se cierra la app. |
+| `dashboard.html` | Todos (y sin login) | Flota completa con semáforo. Botón **📺 TV**, o `dashboard.html?tv=1` para dejarlo fijo en un televisor. Se actualiza solo cada 1 minuto. |
+| `novedades.html` | Todos ven · cierran: administrativo, jefes, gerente, admin | Seguimiento: en curso / resolver (con comentario) + historial + Excel. |
+| `estadisticas.html` | Jefes, gerente, admin | Cumplimiento diario, fallas más repetidas, unidades problemáticas, por familia y por persona. |
+| `config.html` | Admin | Alta/edición de unidades, ítems del checklist (crítico, a qué familia/modelo aplica) y usuarios. |
+
+---
+
 
 ## 1. Base de datos + backend
 1. Crear un Google Sheets nuevo: **Checklist Solbayres - BD**.
@@ -40,9 +59,7 @@
 | Administrativo | | ✅ | | |
 | Admin | ✅ | ✅ | ✅ | ✅ |
 
-Hasta que esté `config.html` (etapa 5), los usuarios se crean desde el editor de Apps Script:
-- Uno por uno: `crearUsuario('jperez', 'Juan Pérez', 'auditor', 'clave123', 'Mañana')`
-- Varios juntos: completar la lista dentro de `crearUsuariosLote()` y ejecutarla.
+Los usuarios se crean desde **Configuración → Usuarios**. (Si alguna vez necesitás crear muchos de una, también está `crearUsuariosLote()` en el editor.)
 
 Cada usuario puede cambiar su contraseña desde el inicio ("Cambiar mi contraseña").
 
@@ -60,4 +77,4 @@ Columna `aplica_a` de la hoja **Items**:
 - Vacía → el ítem aplica a todas las unidades.
 - Con valores → aplica solo a las familias o modelos listados, separados por coma. Por ejemplo: `CCT` o `CCL Derecho,CCL Izquierdo,Bilateral`.
 
-Si editás Items o Unidades a mano en el Sheets, ejecutá `limpiarCache` (o esperá 10 minutos).
+Lo más cómodo es editarlos desde **Configuración → Ítems**. Si editás Items o Unidades a mano en el Sheets, ejecutá `limpiarCache` (o esperá 10 minutos).

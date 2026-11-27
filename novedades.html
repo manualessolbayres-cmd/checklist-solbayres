@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Novedades — Checklist Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1100px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bar input { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-family: inherit; font-size: 15px; padding: 9px 12px; outline: none; width: 160px; }
+.bar input:focus { border-color: var(--gold); }
+.resumen { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+.resumen b { color: var(--text); font-family: var(--cond); font-size: 16px; }
+.btn-xls { margin-left: auto; padding: 9px 14px; font-size: 13px; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.card { position: relative; background: var(--bg2); border: 1px solid var(--border); border-left: 5px solid var(--c, var(--border)); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: 76px 1fr auto; gap: 4px 14px; cursor: pointer; text-align: left; color: var(--text); font-family: inherit; width: 100%; }
+.card:hover { border-color: #3b4558; border-left-color: var(--c); }
+.card.amarilla { --c: var(--amarilla); } .card.naranja { --c: var(--naranja); } .card.roja { --c: var(--danger); }
+.card.resuelta { --c: var(--success); opacity: .85; }
+.c-int { grid-row: 1 / span 3; font-family: var(--cond); font-size: 30px; font-weight: 800; line-height: 1; }
+.c-int small { display: block; font-family: 'Barlow', sans-serif; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 4px; letter-spacing: 0; }
+.c-item { grid-column: 2; grid-row: 1; font-size: 16px; font-weight: 600; }
+.c-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.card .c-tags { grid-column: 2; grid-row: 2; }
+.c-obs { font-size: 13px; color: #c9d1d9; font-style: italic; grid-column: 2 / 4; grid-row: 3; }
+.c-right { grid-column: 3; grid-row: 1 / span 2; text-align: right; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.c-right .dias { font-family: var(--cond); font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+
+/* Modal de detalle */
+.modal.det { max-width: 560px; max-height: 92dvh; overflow-y: auto; gap: 14px; }
+.det-head { display: flex; gap: 14px; align-items: center; }
+.det-head .c-int { font-size: 38px; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.info { background: var(--bg3); border-radius: 9px; padding: 9px 12px; }
+.info .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.info .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+.sec-title { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.timeline { display: flex; flex-direction: column; border-left: 2px solid var(--border); margin-left: 6px; padding-left: 16px; gap: 12px; }
+.tl { position: relative; font-size: 13px; }
+.tl::before { content: ''; position: absolute; left: -22px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--tc, var(--muted)); border: 2px solid var(--bg2); }
+.tl-t { font-weight: 600; }
+.tl-m { color: var(--muted); font-size: 12px; }
+.tl-d { color: #c9d1d9; margin-top: 2px; }
+.acciones { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+.acciones .row { display: flex; gap: 8px; }
+.acciones .row .btn { flex: 1; padding: 12px; font-size: 14px; }
+.btn-res { background: var(--success); color: #0d1117; }
+.btn-curso { background: rgba(232,160,32,.15); color: var(--gold); border: 1px solid rgba(232,160,32,.45); }
+@media (max-width: 560px) {
+  .card { grid-template-columns: 62px 1fr; }
+  .c-int { font-size: 24px; }
+  .c-right { grid-row: 2; grid-column: 2; text-align: left; display: flex; gap: 8px; align-items: baseline; }
+  .card .c-tags { grid-row: 3; }
+  .c-obs { grid-row: 4; }
+  .c-right .dias { font-size: 15px; }
+  .c-obs { grid-column: 1 / -1; }
+  .bar input { flex: 1; }
+  .btn-xls { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Nove<span>dades</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="chips" id="f-estado">
+    <button class="chip on" data-v="abiertas">Abiertas</button>
+    <button class="chip" data-v="pendiente">Pendientes</button>
+    <button class="chip" data-v="en_curso">En curso</button>
+    <button class="chip" data-v="resuelta">Resueltas</button>
+  </div>
+  <div class="bar">
+    <div class="chips" id="f-grav">
+      <button class="chip on" data-v="">Todas</button>
+      <button class="chip" data-v="roja"><i class="dot g-roja"></i> Rojas</button>
+      <button class="chip" data-v="naranja"><i class="dot g-naranja"></i> Naranjas</button>
+      <button class="chip" data-v="amarilla"><i class="dot g-amarilla"></i> Amarillas</button>
+    </div>
+    <input type="search" id="f-buscar" placeholder="Interno o ítem…">
+  </div>
+  <div class="resumen" id="resumen"></div>
+  <div class="list" id="list"><div class="loading"><div class="spinner"></div>Cargando novedades…</div></div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if (event.target === this) cerrar()">
+  <div class="modal det" id="det"></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_TODOS, 'Novedades');
+const puedeCerrar = session && ROLES_CIERRAN.indexOf(session.rol) > -1;
+const qs = new URLSearchParams(location.search);
+let estado = 'abiertas', grav = '', LISTA = [];
+if (qs.get('interno')) document.getElementById('f-buscar').value = qs.get('interno');
+
+const EST_LBL = { pendiente: 'Pendiente', en_curso: 'En curso', resuelta: 'Resuelta' };
+const LOG_LBL = {
+  alta: ['Alta de la novedad', 'var(--amarilla)'],
+  alta_reincidencia: ['Alta por reincidencia', 'var(--naranja)'],
+  reiteracion: ['Reportada otra vez', 'var(--naranja)'],
+  reporte_mismo_dia: ['Reportada de nuevo (mismo día)', 'var(--muted)'],
+  visto_ok: ['Marcada OK en un checklist', 'var(--success)'],
+  estado_pendiente: ['Volvió a pendiente', 'var(--muted)'],
+  estado_en_curso: ['Pasó a en curso', 'var(--gold)'],
+  estado_resuelta: ['Resuelta', 'var(--success)']
+};
+
+function f(fh) { return fh ? fh.slice(8, 10) + '/' + fh.slice(5, 7) + '/' + fh.slice(2, 4) + ' ' + fh.slice(11, 16) : '—'; }
+function diasDesde(fh, hasta) {
+  if (!fh) return 0;
+  const a = new Date(fh.slice(0, 10) + 'T00:00:00'), b = hasta ? new Date(hasta.slice(0, 10) + 'T00:00:00') : new Date();
+  b.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((b - a) / 86400000));
+}
+
+async function cargar() {
+  document.getElementById('list').innerHTML = '<div class="loading"><div class="spinner"></div>Cargando novedades…</div>';
+  try {
+    LISTA = await api('novedades', { estado: estado }, { retry: true });
+    render();
+  } catch (e) {
+    document.getElementById('list').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>';
+  }
+}
+
+function filtradas() {
+  const q = document.getElementById('f-buscar').value.trim().toLowerCase();
+  return LISTA.filter(function (n) {
+    if (grav && n.gravedad !== grav) return false;
+    if (q && (n.interno + ' ' + n.item + ' ' + n.categoria).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+}
+
+function render() {
+  const l = filtradas();
+  const c = { roja: 0, naranja: 0, amarilla: 0 };
+  l.forEach(function (n) { if (c[n.gravedad] !== undefined) c[n.gravedad]++; });
+  document.getElementById('resumen').innerHTML =
+    '<span><b>' + l.length + '</b> novedades</span>' +
+    (estado !== 'resuelta' ? '<span><i class="dot g-roja"></i> <b>' + c.roja + '</b></span><span><i class="dot g-naranja"></i> <b>' + c.naranja + '</b></span><span><i class="dot g-amarilla"></i> <b>' + c.amarilla + '</b></span>' : '') +
+    '<button class="btn btn-sec btn-xls" onclick="exportar()">⬇ Excel</button>';
+  if (!l.length) { document.getElementById('list').innerHTML = '<div class="empty">' + (estado === 'abiertas' ? '✅ No hay novedades abiertas con este filtro' : 'No hay novedades con este filtro') + '</div>'; return; }
+  document.getElementById('list').innerHTML = l.map(function (n) {
+    const resuelta = n.estado === 'resuelta';
+    const dias = resuelta ? diasDesde(n.fecha_alta, n.fecha_resolucion) : diasDesde(n.fecha_alta);
+    return '<button type="button" class="card ' + (resuelta ? 'resuelta' : esc(n.gravedad)) + '" onclick="abrir(\'' + esc(n.id) + '\')">' +
+      '<div class="c-int">' + esc(n.interno) + '<small>' + esc(n.categoria) + '</small></div>' +
+      '<div class="c-item">' + esc(n.item) + '</div>' +
+      '<div class="c-right"><div class="dias">' + dias + ' d</div>' + (resuelta ? 'en resolverse' : 'abierta') + '</div>' +
+      '<div class="c-tags">' +
+        (resuelta ? '<span class="badge b-verde">Resuelta</span>' : '<span class="badge b-' + esc(n.gravedad) + '">' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>') +
+        (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
+        (n.reincide_de ? '<span class="badge b-gold">Reincidencia</span>' : '') +
+        (!resuelta ? '<span class="badge">' + EST_LBL[n.estado] + '</span>' : '') +
+      '</div>' +
+      ((resuelta ? n.comentario_resolucion : n.ultima_obs) ? '<div class="c-obs">' + (resuelta ? '✔ ' : '"') + esc(resuelta ? n.comentario_resolucion : n.ultima_obs) + (resuelta ? '' : '"') + '</div>' : '') +
+    '</button>';
+  }).join('');
+}
+
+// ── Detalle ──
+async function abrir(id) {
+  const det = document.getElementById('det');
+  det.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>';
+  document.getElementById('modal').classList.add('show');
+  try {
+    const d = await api('novedadDetalle', { id: id }, { retry: true });
+    const n = d.novedad, resuelta = n.estado === 'resuelta';
+    const tl = d.log.map(function (l) {
+      const lb = LOG_LBL[l.tipo] || [l.tipo, 'var(--muted)'];
+      return '<div class="tl" style="--tc:' + lb[1] + '"><div class="tl-t">' + esc(lb[0]) + '</div>' +
+        '<div class="tl-m">' + esc(f(l.fecha_hora)) + ' · ' + esc(l.usuario_nombre) + '</div>' +
+        (l.detalle && l.tipo !== 'visto_ok' ? '<div class="tl-d">' + esc(l.detalle) + '</div>' : '') + '</div>';
+    }).join('');
+    let acciones = '';
+    if (puedeCerrar && !resuelta) {
+      acciones = '<div class="acciones"><div class="field"><label for="a-com">Comentario (obligatorio para resolver)</label>' +
+        '<textarea id="a-com" rows="2" maxlength="500" placeholder="Qué se hizo / en qué está"></textarea></div>' +
+        '<div class="error-msg" id="a-err"></div><div class="row">' +
+        (n.estado !== 'en_curso' ? '<button class="btn btn-curso" onclick="cambiar(\'' + esc(n.id) + '\',\'en_curso\')">En curso</button>' : '') +
+        '<button class="btn btn-res" onclick="cambiar(\'' + esc(n.id) + '\',\'resuelta\')">✔ Resolver</button></div></div>';
+    }
+    det.innerHTML =
+      '<div class="det-head"><div class="c-int">' + esc(n.interno) + '</div><div style="flex:1"><div style="font-weight:600;font-size:16px">' + esc(n.item) + '</div>' +
+      '<div class="muted" style="font-size:13px">' + esc(n.categoria) + '</div></div>' +
+      '<button class="btn-ghost" onclick="cerrar()" style="font-size:16px">✕</button></div>' +
+      '<div class="c-tags">' +
+        (resuelta ? '<span class="badge b-verde">Resuelta</span>' : '<span class="badge b-' + esc(n.gravedad) + '"><i class="dot g-' + esc(n.gravedad) + '"></i>' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span><span class="badge">' + EST_LBL[n.estado] + '</span>') +
+        (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
+        (n.reincide_de ? '<span class="badge b-gold">Reincide de ' + esc(n.reincide_de) + '</span>' : '') +
+      '</div>' +
+      '<div class="info-grid">' +
+        '<div class="info"><div class="k">Alta</div><div class="v">' + esc(f(n.fecha_alta)) + '</div></div>' +
+        '<div class="info"><div class="k">Último reporte</div><div class="v">' + esc(f(n.ultimo_reporte)) + '</div></div>' +
+        (resuelta ? '<div class="info"><div class="k">Resuelta</div><div class="v">' + esc(f(n.fecha_resolucion)) + '</div></div><div class="info"><div class="k">Resolvió</div><div class="v">' + esc(n.resuelto_por) + '</div></div>'
+                  : '<div class="info"><div class="k">Días abierta</div><div class="v">' + diasDesde(n.fecha_alta) + '</div></div><div class="info"><div class="k">Última actualización</div><div class="v">' + esc(n.actualizado_por || '—') + '</div></div>') +
+      '</div>' +
+      (n.ultima_obs ? '<div class="info"><div class="k">Última observación del auditor</div><div class="v" style="font-weight:500;font-style:italic">"' + esc(n.ultima_obs) + '"</div></div>' : '') +
+      (resuelta && n.comentario_resolucion ? '<div class="info" style="border:1px solid rgba(63,185,80,.35)"><div class="k">Resolución</div><div class="v" style="font-weight:500">' + esc(n.comentario_resolucion) + '</div></div>' : '') +
+      '<div class="sec-title">Historial</div><div class="timeline">' + tl + '</div>' + acciones;
+  } catch (e) {
+    det.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div><button class="btn btn-sec" onclick="cerrar()">Cerrar</button>';
+  }
+}
+function cerrar() { document.getElementById('modal').classList.remove('show'); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
+
+async function cambiar(id, nuevo) {
+  const com = document.getElementById('a-com').value.trim();
+  const err = document.getElementById('a-err');
+  err.classList.remove('show');
+  if (nuevo === 'resuelta' && com.length < 3) { err.textContent = 'Para resolverla, contá brevemente qué se hizo'; err.classList.add('show'); document.getElementById('a-com').focus(); return; }
+  document.querySelectorAll('.acciones .btn').forEach(function (b) { b.disabled = true; });
+  try {
+    await api('actualizarNovedad', { id: id, estado: nuevo, comentario: com });
+    toast(nuevo === 'resuelta' ? 'Novedad resuelta' : 'Novedad en curso', 'ok');
+    cerrar();
+    cargar();
+  } catch (e) {
+    err.textContent = e.message; err.classList.add('show');
+    document.querySelectorAll('.acciones .btn').forEach(function (b) { b.disabled = false; });
+  }
+}
+
+// ── Exportar a Excel (SheetJS se carga solo cuando se usa) ──
+function cargarSheetJS() {
+  return new Promise(function (ok, fail) {
+    if (window.XLSX) return ok();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = function () { fail(new Error('No se pudo cargar el exportador')); };
+    document.head.appendChild(s);
+  });
+}
+async function exportar() {
+  try {
+    await cargarSheetJS();
+    const filas = filtradas().map(function (n) {
+      return {
+        'Interno': n.interno, 'Categoría': n.categoria, 'Ítem': n.item, 'Crítico': n.critico ? 'SI' : 'NO',
+        'Estado': EST_LBL[n.estado], 'Gravedad': n.gravedad, 'Reportes': n.reportes, 'Reincidencia': n.reincide_de ? 'SI' : 'NO',
+        'Alta': f(n.fecha_alta), 'Último reporte': f(n.ultimo_reporte), 'Última observación': n.ultima_obs,
+        'Resuelta': f(n.fecha_resolucion), 'Resolvió': n.resuelto_por, 'Comentario resolución': n.comentario_resolucion
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(filas);
+    ws['!cols'] = [8, 20, 40, 8, 10, 10, 9, 12, 15, 15, 40, 15, 18, 40].map(function (w) { return { wch: w }; });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Novedades');
+    const hoy = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, 'novedades_' + estado + '_' + hoy + '.xlsx');
+  } catch (e) { toast(e.message, 'fail'); }
+}
+
+function chipGroup(id, cb) {
+  document.getElementById(id).addEventListener('click', function (e) {
+    const b = e.target.closest('.chip'); if (!b) return;
+    this.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+    cb(b.dataset.v);
+  });
+}
+chipGroup('f-estado', function (v) { estado = v; cargar(); });
+chipGroup('f-grav', function (v) { grav = v; render(); });
+document.getElementById('f-buscar').addEventListener('input', render);
+
+if (session) {
+  renderUserBadge(session, 'user-badge');
+  cargar();
+}
+</script>
+</body>
+</html>

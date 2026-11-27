@@ -149,7 +149,7 @@ function renderUserBadge(session, containerId) {
   if (!el || !session) return;
   el.innerHTML =
     '<div style="display:flex;align-items:center;gap:10px;">' +
-      '<div style="text-align:right;line-height:1.2">' +
+      '<div class="ub-txt" style="text-align:right;line-height:1.2">' +
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.03em">' + esc(session.nombre) + '</div>' +
         '<div style="font-size:11px;color:var(--muted)">' + esc(ROL_LABEL[session.rol] || session.rol) + '</div>' +
       '</div>' +

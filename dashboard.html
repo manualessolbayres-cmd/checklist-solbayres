@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Pantalla de flota — Checklist Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1600px; margin: 0 auto; padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+.top-right { display: flex; align-items: center; gap: 10px; }
+.clock { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .04em; }
+.upd { font-size: 11px; color: var(--muted); text-align: right; line-height: 1.2; }
+.icon-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 11px; cursor: pointer; font-family: var(--cond); font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.icon-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: 1.6fr repeat(5, 1fr); gap: 10px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: border-color .15s; }
+.kpi:hover, .kpi.on { border-color: var(--gold); }
+.kpi-num { font-family: var(--cond); font-size: 34px; font-weight: 800; line-height: 1; display: flex; align-items: baseline; gap: 6px; }
+.kpi-num small { font-size: 16px; color: var(--muted); font-weight: 700; }
+.kpi-lbl { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.kpi-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.kpi-bar div { height: 100%; background: var(--success); }
+
+/* Filtros */
+.filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.filters input, .filters select { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; color: var(--text); font-family: inherit; font-size: 14px; padding: 9px 12px; outline: none; }
+.filters input { width: 150px; }
+.filters input:focus, .filters select:focus { border-color: var(--gold); }
+.count { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+/* Grilla de unidades */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
+.tile { position: relative; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 12px 10px 16px; cursor: pointer; overflow: hidden; display: flex; flex-direction: column; gap: 6px; transition: transform .12s, border-color .12s; text-align: left; color: var(--text); font-family: inherit; }
+.tile:hover { transform: translateY(-2px); border-color: #3b4558; }
+.tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+.tile.verde { --c: var(--success); } .tile.amarilla { --c: var(--amarilla); } .tile.naranja { --c: var(--naranja); } .tile.roja { --c: var(--danger); }
+.tile.roja { background: linear-gradient(90deg, rgba(248,81,73,.13), var(--bg2) 70%); border-color: rgba(248,81,73,.4); }
+.tile.naranja { background: linear-gradient(90deg, rgba(240,136,62,.1), var(--bg2) 70%); }
+.tile.sin-control { border-style: dashed; border-color: #4a5568; }
+.tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tile-num { font-family: var(--cond); font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: .02em; }
+.tile-nov { font-family: var(--cond); font-size: 14px; font-weight: 800; min-width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; padding: 0 7px; background: var(--c); color: #0d1117; }
+.tile-fam { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-ctrl { font-family: var(--cond); font-size: 13px; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; gap: 5px; }
+.tile-ctrl.ok { color: var(--success); }
+.tile-ctrl.no { color: #8b98ab; }
+.tile-item { font-size: 12px; color: var(--text); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .ctrl-box { width: 14px; height: 10px; border: 1px dashed #6e7f96; border-radius: 3px; }
+
+/* Detalle */
+.drawer-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 90; display: none; }
+.drawer-bg.show { display: block; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--bg2); border-left: 1px solid var(--border); z-index: 91; transform: translateX(100%); transition: transform .22s; display: flex; flex-direction: column; }
+.drawer.show { transform: translateX(0); }
+.drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; }
+.drawer-head .tile-num { font-size: 40px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.info { background: var(--bg3); border-radius: 9px; padding: 10px 12px; }
+.info .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.info .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+.sec-title { font-family: var(--cond); font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.nov { border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.nov.amarilla { --c: var(--amarilla); } .nov.naranja { --c: var(--naranja); } .nov.roja { --c: var(--danger); }
+.nov-t { font-size: 14px; font-weight: 600; }
+.nov-m { font-size: 12px; color: var(--muted); }
+.nov-o { font-size: 13px; font-style: italic; color: #c9d1d9; }
+
+/* MODO TV: todo compacto, sin filtros, para que entre la flota entera */
+body.tv .filters, body.tv .nav-back, body.tv #btn-salir-hint { display: none; }
+body.tv .wrap { max-width: none; padding: 10px 14px; gap: 10px; }
+body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+body.tv .tile { padding: 7px 8px 6px 12px; gap: 2px; border-radius: 8px; }
+body.tv .tile-num { font-size: 24px; }
+body.tv .tile-fam, body.tv .tile-item { display: none; }
+body.tv .tile-ctrl { font-size: 12px; }
+body.tv .tile-nov { min-width: 22px; height: 22px; font-size: 13px; }
+body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
+
+.kpis > * { min-width: 0; }
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kpis .kpi:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .wrap { padding: 12px; }
+  .kpis { gap: 6px; }
+  .kpi { padding: 8px 6px; align-items: center; text-align: center; }
+  .kpi-num { font-size: 24px; }
+  .kpis .kpi:first-child { align-items: stretch; text-align: left; padding: 10px 12px; }
+  .kpi-lbl { font-size: 9px; letter-spacing: .04em; justify-content: center; }
+  .kpi-lbl .dot { display: none; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .clock, .upd { display: none; }
+  .filters input { flex: 1 1 100%; width: auto; }
+  .filters select { flex: 1; min-width: 0; }
+  .count { width: 100%; margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio" id="nav-back">🏠</a>
+  <div class="topbar-title">Pantalla de <span>flota</span></div>
+  <div class="top-right">
+    <div class="upd" id="upd"></div>
+    <div class="clock" id="clock"></div>
+    <button class="icon-btn" id="btn-tv" onclick="toggleTV()" title="Modo TV (pantalla completa)">📺 TV</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <div class="filters">
+    <input type="search" id="f-buscar" placeholder="Buscar interno…" inputmode="numeric">
+    <select id="f-familia"><option value="">Todas las familias</option></select>
+    <select id="f-orden">
+      <option value="gravedad">Ordenar: gravedad</option>
+      <option value="interno">Ordenar: interno</option>
+      <option value="control">Ordenar: días sin control</option>
+    </select>
+    <div class="count" id="count"></div>
+  </div>
+
+  <div class="grid" id="grid"><div class="loading" style="grid-column:1/-1"><div class="spinner"></div>Cargando flota…</div></div>
+
+  <div class="legend">
+    <span><i class="dot g-verde"></i>Sin novedades</span>
+    <span><i class="dot g-amarilla"></i>1 reporte</span>
+    <span><i class="dot g-naranja"></i>Reiterada (2)</span>
+    <span><i class="dot g-roja"></i>3+ reportes o crítica</span>
+    <span><i class="ctrl-box"></i>Sin control hoy</span>
+  </div>
+</div>
+
+<div class="drawer-bg" id="drawer-bg" onclick="cerrarDetalle()"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+<script src="common.js"></script>
+<script>
+// Pantalla pública (para TV sin login). Si hay sesión, se muestra el acceso a novedades.
+const session = getSession();
+if (!session) document.getElementById('nav-back').href = 'login.html';
+
+const REFRESH_MS = 60 * 1000;
+const params = new URLSearchParams(location.search);
+let DATA = null;
+let filtroEstado = '';   // '', 'roja', 'naranja', 'amarilla', 'verde', 'sin_control'
+
+async function cargar() {
+  try {
+    DATA = session ? await api('dashboard', {}, { retry: true }) : await apiGet('dashboard');
+    llenarFamilias();
+    render();
+    document.getElementById('upd').innerHTML = 'Actualizado<br>' + esc(DATA.actualizado.slice(11, 16));
+  } catch (e) {
+    if (!DATA) document.getElementById('grid').innerHTML = '<div class="empty" style="grid-column:1/-1">No se pudo cargar la flota: ' + esc(e.message) + '</div>';
+    document.getElementById('upd').innerHTML = '<span style="color:var(--danger)">Sin conexión</span><br>reintentando';
+  }
+}
+
+function llenarFamilias() {
+  const sel = document.getElementById('f-familia'), actual = sel.value;
+  const fams = Array.from(new Set(DATA.unidades.map(function (u) { return u.familia; }))).sort();
+  sel.innerHTML = '<option value="">Todas las familias</option>' + fams.map(function (f) { return '<option' + (f === actual ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('');
+}
+
+function renderKpis() {
+  const k = DATA.kpis;
+  const pct = k.total ? Math.round(k.controladas_hoy * 100 / k.total) : 0;
+  const box = function (key, num, lbl, dot, extra) {
+    return '<div class="kpi' + (filtroEstado === key ? ' on' : '') + '" onclick="setEstado(\'' + key + '\')">' +
+      '<div class="kpi-num"' + (dot ? ' style="color:' + dot + '"' : '') + '>' + num + (extra || '') + '</div>' +
+      '<div class="kpi-lbl">' + lbl + '</div></div>';
+  };
+  document.getElementById('kpis').innerHTML =
+    '<div class="kpi' + (filtroEstado === '' ? ' on' : '') + '" onclick="setEstado(\'\')">' +
+      '<div class="kpi-num">' + k.controladas_hoy + '<small>/ ' + k.total + ' controladas hoy · ' + pct + '%</small></div>' +
+      '<div class="kpi-bar"><div style="width:' + pct + '%"></div></div></div>' +
+    box('sin_control', k.sin_control_hoy, 'Sin control hoy', '#8b98ab') +
+    box('roja', k.roja, '<i class="dot g-roja"></i>Rojas', 'var(--danger)') +
+    box('naranja', k.naranja, '<i class="dot g-naranja"></i>Naranjas', 'var(--naranja)') +
+    box('amarilla', k.amarilla, '<i class="dot g-amarilla"></i>Amarillas', 'var(--amarilla)') +
+    box('verde', k.verde, '<i class="dot g-verde"></i>Sin novedades', 'var(--success)');
+}
+
+function setEstado(e) { filtroEstado = filtroEstado === e ? '' : e; render(); }
+
+const NIV = { verde: 0, amarilla: 1, naranja: 2, roja: 3 };
+function hora(f) { return f ? f.slice(11, 16) : ''; }
+
+function render() {
+  if (!DATA) return;
+  renderKpis();
+  const q = document.getElementById('f-buscar').value.trim().toLowerCase();
+  const fam = document.getElementById('f-familia').value;
+  const orden = document.getElementById('f-orden').value;
+  let lista = DATA.unidades.filter(function (u) {
+    if (q && (u.interno + ' ' + u.dominio).toLowerCase().indexOf(q) === -1) return false;
+    if (fam && u.familia !== fam) return false;
+    if (filtroEstado === 'sin_control') return !u.controlada_hoy;
+    if (filtroEstado) return u.gravedad === filtroEstado;
+    return true;
+  });
+  const dsc = function (u) { return u.dias_sin_control === null ? 9999 : u.dias_sin_control; };
+  lista.sort(function (a, b) {
+    if (orden === 'gravedad') return (NIV[b.gravedad] - NIV[a.gravedad]) || (b.novedades.length - a.novedades.length) || a.interno.localeCompare(b.interno, 'es', { numeric: true });
+    if (orden === 'control') return (dsc(b) - dsc(a)) || a.interno.localeCompare(b.interno, 'es', { numeric: true });
+    return a.interno.localeCompare(b.interno, 'es', { numeric: true });
+  });
+  document.getElementById('count').textContent = lista.length + ' de ' + DATA.unidades.length + ' unidades';
+  const grid = document.getElementById('grid');
+  if (!lista.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No hay unidades con este filtro</div>'; return; }
+  grid.innerHTML = lista.map(function (u) {
+    let ctrl;
+    if (u.controlada_hoy) ctrl = '<div class="tile-ctrl ok">✓ ' + esc(hora(u.ult_fecha)) + '</div>';
+    else if (u.dias_sin_control === null) ctrl = '<div class="tile-ctrl no">⚫ Nunca controlada</div>';
+    else ctrl = '<div class="tile-ctrl no">⚫ ' + (u.dias_sin_control === 1 ? 'Ayer' : 'Hace ' + u.dias_sin_control + ' d') + '</div>';
+    const peor = u.novedades[0];
+    return '<button type="button" class="tile ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + '" onclick="abrirDetalle(\'' + esc(u.interno) + '\')">' +
+      '<div class="tile-top"><div class="tile-num">' + esc(u.interno) + '</div>' + (u.novedades.length ? '<div class="tile-nov">' + u.novedades.length + '</div>' : '') + '</div>' +
+      '<div class="tile-fam">' + esc(u.familia) + '</div>' + ctrl +
+      (peor ? '<div class="tile-item">' + esc(peor.item) + '</div>' : '') + '</button>';
+  }).join('');
+}
+
+['f-buscar', 'f-familia', 'f-orden'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
+
+// ── Detalle de unidad ──
+const RES_LBL = { apto: 'Apta', con_observaciones: 'Con observaciones', no_apto: 'No apta' };
+function abrirDetalle(interno) {
+  const u = DATA.unidades.filter(function (x) { return x.interno === interno; })[0]; if (!u) return;
+  const fecha = function (f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—'; };
+  const novs = u.novedades.map(function (n) {
+    return '<div class="nov ' + n.gravedad + '"><div class="nov-t">' + esc(n.item) + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<span class="badge b-' + n.gravedad + '">' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>' +
+        (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
+        (n.reincidencia ? '<span class="badge b-gold">Reincidencia</span>' : '') +
+        '<span class="badge">' + (n.estado === 'en_curso' ? 'En curso' : 'Pendiente') + '</span></div>' +
+      (n.ultima_obs ? '<div class="nov-o">"' + esc(n.ultima_obs) + '"</div>' : '') +
+      '<div class="nov-m">' + esc(n.categoria) + ' · desde ' + esc(fecha(n.fecha_alta)) + ' · último ' + esc(fecha(n.ultimo_reporte)) + '</div></div>';
+  }).join('');
+  document.getElementById('drawer').innerHTML =
+    '<div class="drawer-head"><div class="tile-num">' + esc(u.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + esc(u.familia) + '</div>' +
+    '<div class="muted" style="font-size:13px">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<button class="icon-btn" onclick="cerrarDetalle()">✕</button></div>' +
+    '<div class="drawer-body">' +
+      '<div class="info-grid">' +
+        '<div class="info"><div class="k">Último control</div><div class="v">' + esc(fecha(u.ult_fecha)) + '</div></div>' +
+        '<div class="info"><div class="k">Resultado</div><div class="v">' + esc(RES_LBL[u.ult_resultado] || '—') + '</div></div>' +
+        '<div class="info"><div class="k">Controló</div><div class="v">' + esc(u.ult_usuario || '—') + '</div></div>' +
+        '<div class="info"><div class="k">Hoy</div><div class="v" style="color:' + (u.controlada_hoy ? 'var(--success)' : '#8b98ab') + '">' + (u.controlada_hoy ? '✓ Controlada' : 'Sin control') + '</div></div>' +
+      '</div>' +
+      '<div class="sec-title">Novedades abiertas (' + u.novedades.length + ')</div>' +
+      (novs || '<div class="empty" style="padding:20px">✅ Sin novedades abiertas</div>') +
+      (session && u.novedades.length ? '<a class="btn btn-primary" href="novedades.html?interno=' + encodeURIComponent(u.interno) + '">Gestionar novedades</a>' : '') +
+    '</div>';
+  document.getElementById('drawer').classList.add('show');
+  document.getElementById('drawer-bg').classList.add('show');
+}
+function cerrarDetalle() {
+  document.getElementById('drawer').classList.remove('show');
+  document.getElementById('drawer-bg').classList.remove('show');
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDetalle(); });
+
+// ── Modo TV ──
+function toggleTV() {
+  const on = !document.body.classList.contains('tv');
+  document.body.classList.toggle('tv', on);
+  document.getElementById('btn-tv').textContent = on ? '✕ Salir TV' : '📺 TV';
+  if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  if (!on && document.fullscreenElement) document.exitFullscreen().catch(function () {});
+  if (on) { filtroEstado = ''; document.getElementById('f-orden').value = 'gravedad'; render(); }
+}
+document.addEventListener('fullscreenchange', function () {
+  if (!document.fullscreenElement && document.body.classList.contains('tv')) { document.body.classList.remove('tv'); document.getElementById('btn-tv').textContent = '📺 TV'; }
+});
+// dashboard.html?tv=1 abre directo en modo TV (para dejar fijo en un televisor)
+if (params.get('tv') === '1') { document.body.classList.add('tv'); document.getElementById('btn-tv').textContent = '✕ Salir TV'; }
+
+function tick() {
+  const d = new Date();
+  document.getElementById('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+tick(); setInterval(tick, 15000);
+
+cargar();
+setInterval(function () { if (!document.hidden) cargar(); }, REFRESH_MS);
+</script>
+</body>
+</html>
