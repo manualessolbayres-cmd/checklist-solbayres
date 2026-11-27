@@ -11,7 +11,7 @@
 | Pantalla | Quién | Para qué |
 |---|---|---|
 | `checklist.html` | Auditor, jefes, gerente, admin | Control diario desde el celular/tablet. Guarda borrador si se corta la señal o se cierra la app. |
-| `dashboard.html` | Todos (y sin login) | **Listado** de toda la flota, ordenable por fallas críticas, gravedad o interno (mayor/menor), con la observación escrita del auditor en cada novedad. Con usuario que puede cerrar novedades aparece **✓ OK** en cada una, con confirmación. Sin login es solo lectura. Vista **Mosaico** y botón **📺 TV** (o `dashboard.html?tv=1`) para el televisor. Se actualiza sola cada 1 minuto. |
+| `dashboard.html` | Todos (y sin login) | **Listado** compacto (cada unidad en un renglón, se despliega con un toque) de toda la flota, ordenable por fallas críticas, gravedad o interno (mayor/menor), con la observación escrita del auditor en cada novedad. Con usuario que puede cerrar novedades aparece **✓ OK** en cada una, con confirmación. Sin login es solo lectura. Vista **Mosaico** y botón **📺 TV** (o `dashboard.html?tv=1`) para el televisor. Se actualiza sola cada 1 minuto. |
 | `novedades.html` | Todos ven · cierran: administrativo, jefes, gerente, admin | Seguimiento: en curso / resolver (con comentario) + historial + Excel. |
 | `estadisticas.html` | Jefes, gerente, admin | Cumplimiento diario, fallas más repetidas, unidades problemáticas, por familia y por persona. |
 | `config.html` | Admin | Alta/edición de unidades, ítems del checklist (crítico, a qué familia/modelo aplica) y usuarios. |
