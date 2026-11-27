@@ -1,7 +1,7 @@
 // Service worker — Checklist Solbayres
 // Estrategia: red primero (siempre la versión más nueva), caché como respaldo si no hay señal.
 // Las llamadas al Apps Script NUNCA se cachean.
-const VERSION = 'ck-v2';
+const VERSION = 'ck-v3';
 const SHELL = ['index.html', 'login.html', 'checklist.html', 'dashboard.html', 'novedades.html', 'estadisticas.html', 'config.html', 'noautorizado.html', 'common.js', 'styles.css', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', function (e) {

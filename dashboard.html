@@ -81,7 +81,7 @@
 .nov-o { font-size: 13px; font-style: italic; color: #c9d1d9; }
 
 /* MODO TV: todo compacto, sin filtros, para que entre la flota entera */
-body.tv .filters, body.tv .nav-back, body.tv #btn-salir-hint { display: none; }
+body.tv .filters, body.tv .nav-back, body.tv #btn-salir-hint, body.tv .ro-note { display: none; }
 body.tv .wrap { max-width: none; padding: 10px 14px; gap: 10px; }
 body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
 body.tv .tile { padding: 7px 8px 6px 12px; gap: 2px; border-radius: 8px; }
@@ -92,6 +92,58 @@ body.tv .tile-nov { min-width: 22px; height: 22px; font-size: 13px; }
 body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
 
 .kpis > * { min-width: 0; }
+/* Vista LISTADO */
+.vista { display: inline-flex; background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+.vista button { border: none; background: transparent; color: var(--muted); font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+.vista button.on { background: var(--gold); color: #0d1117; }
+.lista { display: flex; flex-direction: column; gap: 8px; }
+.u-row { position: relative; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.u-row::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+.u-row.verde { --c: var(--success); } .u-row.amarilla { --c: var(--amarilla); } .u-row.naranja { --c: var(--naranja); } .u-row.roja { --c: var(--danger); }
+.u-row.roja { border-color: rgba(248,81,73,.35); }
+.u-row.sin-control { border-style: dashed; border-color: #4a5568; }
+.u-head { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 16px 12px 20px; }
+.u-num { font-family: var(--cond); font-size: 32px; font-weight: 800; line-height: 1; }
+.u-desc { min-width: 0; }
+.u-fam { font-size: 14px; font-weight: 600; }
+.u-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.u-ctrl { font-family: var(--cond); font-size: 13px; font-weight: 700; letter-spacing: .03em; margin-top: 3px; }
+.u-ctrl.ok { color: var(--success); } .u-ctrl.no { color: #8b98ab; }
+.u-cnt { display: flex; gap: 8px; align-items: center; }
+.cnt-box { text-align: center; min-width: 62px; padding: 6px 8px; border-radius: 8px; background: var(--bg3); border: 1px solid var(--border); }
+.cnt-box b { display: block; font-family: var(--cond); font-size: 22px; font-weight: 800; line-height: 1; }
+.cnt-box span { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cnt-box.crit { border-color: rgba(248,81,73,.5); background: rgba(248,81,73,.1); } .cnt-box.crit b { color: var(--danger); }
+.cnt-box.cero b { color: var(--muted); }
+.u-novs { border-top: 1px solid var(--border); }
+.n-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 10px 16px 10px 20px; border-bottom: 1px solid rgba(42,49,64,.55); }
+.n-row:last-child { border-bottom: none; }
+.n-row .dot { margin-top: 5px; }
+.n-main { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.n-top { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.n-item { font-size: 14px; font-weight: 600; margin-right: 4px; }
+.n-obs { font-size: 14px; color: #dbe2ea; background: rgba(110,127,150,.09); border-left: 3px solid var(--c, var(--border)); border-radius: 0 6px 6px 0; padding: 6px 10px; }
+.n-obs.vacia { color: var(--muted); font-style: italic; background: none; border-left-color: transparent; padding-left: 0; }
+.n-obs em { display: block; font-style: normal; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.n-row.amarilla { --c: var(--amarilla); } .n-row.naranja { --c: var(--naranja); } .n-row.roja { --c: var(--danger); }
+.btn-ok { align-self: center; background: rgba(63,185,80,.12); border: 1px solid rgba(63,185,80,.55); color: var(--success); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; padding: 9px 16px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.btn-ok:hover { background: var(--success); color: #0d1117; }
+.u-gral { padding: 8px 16px 10px 20px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--border); }
+.u-gral b { color: #c9d1d9; font-weight: 500; font-style: italic; }
+.ro-note { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.ro-note a { color: var(--gold); text-decoration: none; font-weight: 600; }
+.conf-item { background: var(--bg3); border-radius: 9px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.conf-item b { font-family: var(--cond); font-size: 20px; }
+@media (max-width: 640px) {
+  .u-head { grid-template-columns: 70px minmax(0, 1fr); }
+  .u-num { font-size: 26px; }
+  .u-cnt { grid-column: 1 / -1; }
+  .cnt-box { min-width: 0; flex: 1; display: flex; gap: 6px; align-items: baseline; justify-content: center; }
+  .cnt-box b { font-size: 18px; display: inline; }
+  .n-row { grid-template-columns: 12px minmax(0, 1fr); }
+  .btn-ok { grid-column: 2; justify-self: start; padding: 8px 18px; }
+}
+
 @media (max-width: 900px) {
   .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .kpis .kpi:first-child { grid-column: 1 / -1; }
@@ -127,17 +179,25 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
   <div class="kpis" id="kpis"></div>
 
   <div class="filters">
+    <div class="vista" id="vista">
+      <button type="button" data-v="lista" class="on">☰ Listado</button>
+      <button type="button" data-v="mosaico">▦ Mosaico</button>
+    </div>
     <input type="search" id="f-buscar" placeholder="Buscar interno…" inputmode="numeric">
     <select id="f-familia"><option value="">Todas las familias</option></select>
     <select id="f-orden">
-      <option value="gravedad">Ordenar: gravedad</option>
-      <option value="interno">Ordenar: interno</option>
-      <option value="control">Ordenar: días sin control</option>
+      <option value="criticas">Fallas críticas: mayor a menor</option>
+      <option value="gravedad">Gravedad: mayor a menor</option>
+      <option value="interno_desc">Interno: mayor a menor</option>
+      <option value="interno_asc">Interno: menor a mayor</option>
+      <option value="control">Días sin control: mayor a menor</option>
     </select>
     <div class="count" id="count"></div>
   </div>
+  <div class="ro-note" id="ro-note"></div>
 
-  <div class="grid" id="grid"><div class="loading" style="grid-column:1/-1"><div class="spinner"></div>Cargando flota…</div></div>
+  <div class="lista" id="lista"><div class="loading"><div class="spinner"></div>Cargando flota…</div></div>
+  <div class="grid" id="grid" style="display:none"></div>
 
   <div class="legend">
     <span><i class="dot g-verde"></i>Sin novedades</span>
@@ -148,19 +208,42 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
   </div>
 </div>
 
+<div class="modal-bg" id="conf" onclick="if (event.target === this) cancelarCierre()">
+  <form class="modal" id="conf-form" onsubmit="event.preventDefault(); confirmarCierre();">
+    <h3>¿Cerrar esta novedad?</h3>
+    <div class="conf-item" id="conf-item"></div>
+    <div class="field"><label for="conf-com">Comentario (opcional)</label>
+      <input id="conf-com" maxlength="300" placeholder="Ej.: se cambió el retén"></div>
+    <div class="error-msg" id="conf-err"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-sec" onclick="cancelarCierre()">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="conf-btn" style="background:var(--success)">Sí, cerrar</button>
+    </div>
+  </form>
+</div>
+
 <div class="drawer-bg" id="drawer-bg" onclick="cerrarDetalle()"></div>
 <aside class="drawer" id="drawer" aria-hidden="true"></aside>
 
 <script src="common.js"></script>
 <script>
-// Pantalla pública (para TV sin login). Si hay sesión, se muestra el acceso a novedades.
+// Pantalla pública (para TV sin login). Con usuario que puede cerrar, aparece el botón OK en cada novedad.
 const session = getSession();
+const puedeCerrar = !!session && ROLES_CIERRAN.indexOf(session.rol) > -1;
 if (!session) document.getElementById('nav-back').href = 'login.html';
 
 const REFRESH_MS = 60 * 1000;
 const params = new URLSearchParams(location.search);
 let DATA = null;
 let filtroEstado = '';   // '', 'roja', 'naranja', 'amarilla', 'verde', 'sin_control'
+let vista = 'lista';
+try { vista = localStorage.getItem('ck_vista') || 'lista'; } catch (e) {}
+try { const o = localStorage.getItem('ck_orden'); if (o) document.getElementById('f-orden').value = o; } catch (e) {}
+
+// Nota de permisos
+document.getElementById('ro-note').innerHTML = !session
+  ? '🔒 Solo lectura. <a href="login.html">Ingresá con tu usuario</a> para cerrar novedades.'
+  : (puedeCerrar ? '' : '🔒 Tu rol puede ver las novedades pero no cerrarlas.');
 
 async function cargar() {
   try {
@@ -169,7 +252,7 @@ async function cargar() {
     render();
     document.getElementById('upd').innerHTML = 'Actualizado<br>' + esc(DATA.actualizado.slice(11, 16));
   } catch (e) {
-    if (!DATA) document.getElementById('grid').innerHTML = '<div class="empty" style="grid-column:1/-1">No se pudo cargar la flota: ' + esc(e.message) + '</div>';
+    if (!DATA) document.getElementById('lista').innerHTML = '<div class="empty">No se pudo cargar la flota: ' + esc(e.message) + '</div>';
     document.getElementById('upd').innerHTML = '<span style="color:var(--danger)">Sin conexión</span><br>reintentando';
   }
 }
@@ -183,9 +266,9 @@ function llenarFamilias() {
 function renderKpis() {
   const k = DATA.kpis;
   const pct = k.total ? Math.round(k.controladas_hoy * 100 / k.total) : 0;
-  const box = function (key, num, lbl, dot, extra) {
+  const box = function (key, num, lbl, dot) {
     return '<div class="kpi' + (filtroEstado === key ? ' on' : '') + '" onclick="setEstado(\'' + key + '\')">' +
-      '<div class="kpi-num"' + (dot ? ' style="color:' + dot + '"' : '') + '>' + num + (extra || '') + '</div>' +
+      '<div class="kpi-num"' + (dot ? ' style="color:' + dot + '"' : '') + '>' + num + '</div>' +
       '<div class="kpi-lbl">' + lbl + '</div></div>';
   };
   document.getElementById('kpis').innerHTML =
@@ -203,14 +286,14 @@ function setEstado(e) { filtroEstado = filtroEstado === e ? '' : e; render(); }
 
 const NIV = { verde: 0, amarilla: 1, naranja: 2, roja: 3 };
 function hora(f) { return f ? f.slice(11, 16) : ''; }
+function fecha(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—'; }
+function numInt(u) { return Number(String(u.interno).replace(/\D/g, '')) || 0; }
 
-function render() {
-  if (!DATA) return;
-  renderKpis();
+function unidadesFiltradas() {
   const q = document.getElementById('f-buscar').value.trim().toLowerCase();
   const fam = document.getElementById('f-familia').value;
-  const orden = document.getElementById('f-orden').value;
-  let lista = DATA.unidades.filter(function (u) {
+  const orden = document.body.classList.contains('tv') ? 'criticas' : document.getElementById('f-orden').value;
+  const lista = DATA.unidades.filter(function (u) {
     if (q && (u.interno + ' ' + u.dominio).toLowerCase().indexOf(q) === -1) return false;
     if (fam && u.familia !== fam) return false;
     if (filtroEstado === 'sin_control') return !u.controlada_hoy;
@@ -218,18 +301,80 @@ function render() {
     return true;
   });
   const dsc = function (u) { return u.dias_sin_control === null ? 9999 : u.dias_sin_control; };
+  const reps = function (u) { return u.novedades.reduce(function (s, n) { return s + n.reportes; }, 0); };
   lista.sort(function (a, b) {
-    if (orden === 'gravedad') return (NIV[b.gravedad] - NIV[a.gravedad]) || (b.novedades.length - a.novedades.length) || a.interno.localeCompare(b.interno, 'es', { numeric: true });
-    if (orden === 'control') return (dsc(b) - dsc(a)) || a.interno.localeCompare(b.interno, 'es', { numeric: true });
-    return a.interno.localeCompare(b.interno, 'es', { numeric: true });
+    if (orden === 'criticas') return (b.criticas - a.criticas) || (NIV[b.gravedad] - NIV[a.gravedad]) || (b.novedades.length - a.novedades.length) || (reps(b) - reps(a)) || (numInt(b) - numInt(a));
+    if (orden === 'gravedad') return (NIV[b.gravedad] - NIV[a.gravedad]) || (b.novedades.length - a.novedades.length) || (reps(b) - reps(a)) || (numInt(b) - numInt(a));
+    if (orden === 'control') return (dsc(b) - dsc(a)) || (numInt(b) - numInt(a));
+    if (orden === 'interno_asc') return numInt(a) - numInt(b);
+    return numInt(b) - numInt(a); // interno_desc
   });
+  return lista;
+}
+
+function ctrlTxt(u) {
+  if (u.controlada_hoy) return { cls: 'ok', txt: '✓ Controlada hoy ' + hora(u.ult_fecha) + (u.ult_usuario ? ' · ' + u.ult_usuario : '') };
+  if (u.dias_sin_control === null) return { cls: 'no', txt: '⚫ Nunca controlada' };
+  return { cls: 'no', txt: '⚫ Sin control hoy · último ' + (u.dias_sin_control === 1 ? 'ayer' : 'hace ' + u.dias_sin_control + ' días') + (u.ult_usuario ? ' (' + u.ult_usuario + ')' : '') };
+}
+
+function render() {
+  if (!DATA) return;
+  renderKpis();
+  const tv = document.body.classList.contains('tv');
+  const v = tv ? 'mosaico' : vista;
+  document.querySelectorAll('#vista button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
+  const lista = unidadesFiltradas();
   document.getElementById('count').textContent = lista.length + ' de ' + DATA.unidades.length + ' unidades';
+  document.getElementById('lista').style.display = v === 'lista' ? '' : 'none';
+  document.getElementById('grid').style.display = v === 'mosaico' ? '' : 'none';
+  if (v === 'lista') renderLista(lista); else renderMosaico(lista);
+}
+
+// ── Vista LISTADO: todo a la vista, con la observación del auditor ──
+function novRow(u, n) {
+  const obs = n.ultima_obs
+    ? '<div class="n-obs">"' + esc(n.ultima_obs) + '"<em>' + esc(n.reporto || 'Auditor') + ' · ' + esc(fecha(n.ultimo_reporte)) + '</em></div>'
+    : '<div class="n-obs vacia">Sin observación escrita · ' + esc(n.reporto || '') + ' ' + esc(fecha(n.ultimo_reporte)) + '</div>';
+  return '<div class="n-row ' + n.gravedad + '"><span class="dot g-' + n.gravedad + '"></span>' +
+    '<div class="n-main"><div class="n-top"><span class="n-item">' + esc(n.item) + '</span>' +
+      (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
+      '<span class="badge b-' + n.gravedad + '">' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>' +
+      (n.reincidencia ? '<span class="badge b-gold">Reincidencia</span>' : '') +
+      (n.estado === 'en_curso' ? '<span class="badge">En curso</span>' : '') +
+      '<span class="badge" title="Abierta desde">Desde ' + esc(fecha(n.fecha_alta).slice(0, 5)) + '</span>' +
+    '</div>' + obs + '</div>' +
+    (puedeCerrar ? '<button type="button" class="btn-ok" onclick="pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">✓ OK</button>' : '') +
+  '</div>';
+}
+
+function renderLista(lista) {
+  const el = document.getElementById('lista');
+  if (!lista.length) { el.innerHTML = '<div class="empty">No hay unidades con este filtro</div>'; return; }
+  el.innerHTML = lista.map(function (u) {
+    const c = ctrlTxt(u);
+    return '<div class="u-row ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + '" id="u-' + esc(u.interno) + '">' +
+      '<div class="u-head"><div class="u-num">' + esc(u.interno) + '</div>' +
+        '<div class="u-desc"><div class="u-fam">' + esc(u.familia) + '</div><div class="u-sub">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="u-ctrl ' + c.cls + '">' + esc(c.txt) + '</div></div>' +
+        '<div class="u-cnt">' +
+          '<div class="cnt-box' + (u.criticas ? ' crit' : ' cero') + '"><b>' + u.criticas + '</b><span>Críticas</span></div>' +
+          '<div class="cnt-box' + (u.novedades.length ? '' : ' cero') + '"><b>' + u.novedades.length + '</b><span>Abiertas</span></div>' +
+        '</div></div>' +
+      (u.novedades.length ? '<div class="u-novs">' + u.novedades.map(function (n) { return novRow(u, n); }).join('') + '</div>' : '') +
+      (u.ult_obs ? '<div class="u-gral">📝 Obs. general del último control: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
+    '</div>';
+  }).join('');
+}
+
+// ── Vista MOSAICO (y modo TV) ──
+function renderMosaico(lista) {
   const grid = document.getElementById('grid');
   if (!lista.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No hay unidades con este filtro</div>'; return; }
   grid.innerHTML = lista.map(function (u) {
     let ctrl;
     if (u.controlada_hoy) ctrl = '<div class="tile-ctrl ok">✓ ' + esc(hora(u.ult_fecha)) + '</div>';
-    else if (u.dias_sin_control === null) ctrl = '<div class="tile-ctrl no">⚫ Nunca controlada</div>';
+    else if (u.dias_sin_control === null) ctrl = '<div class="tile-ctrl no">⚫ Nunca</div>';
     else ctrl = '<div class="tile-ctrl no">⚫ ' + (u.dias_sin_control === 1 ? 'Ayer' : 'Hace ' + u.dias_sin_control + ' d') + '</div>';
     const peor = u.novedades[0];
     return '<button type="button" class="tile ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + '" onclick="abrirDetalle(\'' + esc(u.interno) + '\')">' +
@@ -239,23 +384,57 @@ function render() {
   }).join('');
 }
 
-['f-buscar', 'f-familia', 'f-orden'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
+['f-buscar', 'f-familia'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
+document.getElementById('f-orden').addEventListener('input', function () { try { localStorage.setItem('ck_orden', this.value); } catch (e) {} render(); });
+document.getElementById('vista').addEventListener('click', function (e) {
+  const b = e.target.closest('button'); if (!b) return;
+  vista = b.dataset.v;
+  try { localStorage.setItem('ck_vista', vista); } catch (er) {}
+  render();
+});
 
-// ── Detalle de unidad ──
+// ── Cierre rápido con confirmación (solo con usuario habilitado) ──
+let cierre = null;
+function buscarNov(interno, id) {
+  const u = DATA.unidades.filter(function (x) { return x.interno === interno; })[0];
+  return u ? { u: u, n: u.novedades.filter(function (x) { return x.id === id; })[0] } : {};
+}
+function pedirCierre(interno, id) {
+  if (!puedeCerrar) return;
+  const r = buscarNov(interno, id); if (!r.n) return;
+  cierre = { interno: interno, id: id };
+  document.getElementById('conf-item').innerHTML = '<b>Unidad ' + esc(interno) + '</b><div>' + esc(r.n.item) +
+    (r.n.critico ? ' <span class="badge critico">Crítico</span>' : '') + '</div>' +
+    (r.n.ultima_obs ? '<div class="muted" style="font-style:italic">"' + esc(r.n.ultima_obs) + '"</div>' : '');
+  document.getElementById('conf-com').value = '';
+  document.getElementById('conf-err').classList.remove('show');
+  const btn = document.getElementById('conf-btn'); btn.disabled = false; btn.textContent = 'Sí, cerrar';
+  document.getElementById('conf').classList.add('show');
+}
+function cancelarCierre() { cierre = null; document.getElementById('conf').classList.remove('show'); }
+async function confirmarCierre() {
+  if (!cierre) return;
+  const btn = document.getElementById('conf-btn'), err = document.getElementById('conf-err');
+  const com = document.getElementById('conf-com').value.trim() || 'Verificado y cerrado desde el tablero';
+  btn.disabled = true; btn.textContent = 'Cerrando…';
+  try {
+    await api('actualizarNovedad', { id: cierre.id, estado: 'resuelta', comentario: com });
+    toast('Novedad cerrada · unidad ' + cierre.interno, 'ok');
+    cancelarCierre();
+    await cargar();
+    if (document.getElementById('drawer').classList.contains('show') && detalleAbierto) abrirDetalle(detalleAbierto);
+  } catch (e) {
+    err.textContent = e.message; err.classList.add('show');
+    btn.disabled = false; btn.textContent = 'Sí, cerrar';
+  }
+}
+
+// ── Detalle de unidad (desde el mosaico) ──
 const RES_LBL = { apto: 'Apta', con_observaciones: 'Con observaciones', no_apto: 'No apta' };
+let detalleAbierto = null;
 function abrirDetalle(interno) {
-  const u = DATA.unidades.filter(function (x) { return x.interno === interno; })[0]; if (!u) return;
-  const fecha = function (f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—'; };
-  const novs = u.novedades.map(function (n) {
-    return '<div class="nov ' + n.gravedad + '"><div class="nov-t">' + esc(n.item) + '</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-        '<span class="badge b-' + n.gravedad + '">' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>' +
-        (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
-        (n.reincidencia ? '<span class="badge b-gold">Reincidencia</span>' : '') +
-        '<span class="badge">' + (n.estado === 'en_curso' ? 'En curso' : 'Pendiente') + '</span></div>' +
-      (n.ultima_obs ? '<div class="nov-o">"' + esc(n.ultima_obs) + '"</div>' : '') +
-      '<div class="nov-m">' + esc(n.categoria) + ' · desde ' + esc(fecha(n.fecha_alta)) + ' · último ' + esc(fecha(n.ultimo_reporte)) + '</div></div>';
-  }).join('');
+  const u = DATA.unidades.filter(function (x) { return x.interno === interno; })[0]; if (!u) { cerrarDetalle(); return; }
+  detalleAbierto = interno;
   document.getElementById('drawer').innerHTML =
     '<div class="drawer-head"><div class="tile-num">' + esc(u.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + esc(u.familia) + '</div>' +
     '<div class="muted" style="font-size:13px">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + '</div></div>' +
@@ -267,30 +446,32 @@ function abrirDetalle(interno) {
         '<div class="info"><div class="k">Controló</div><div class="v">' + esc(u.ult_usuario || '—') + '</div></div>' +
         '<div class="info"><div class="k">Hoy</div><div class="v" style="color:' + (u.controlada_hoy ? 'var(--success)' : '#8b98ab') + '">' + (u.controlada_hoy ? '✓ Controlada' : 'Sin control') + '</div></div>' +
       '</div>' +
+      (u.ult_obs ? '<div class="u-gral" style="padding:0;border:none">📝 Obs. general: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
       '<div class="sec-title">Novedades abiertas (' + u.novedades.length + ')</div>' +
-      (novs || '<div class="empty" style="padding:20px">✅ Sin novedades abiertas</div>') +
-      (session && u.novedades.length ? '<a class="btn btn-primary" href="novedades.html?interno=' + encodeURIComponent(u.interno) + '">Gestionar novedades</a>' : '') +
+      (u.novedades.length ? '<div class="panel" style="overflow:hidden">' + u.novedades.map(function (n) { return novRow(u, n); }).join('') + '</div>' : '<div class="empty" style="padding:20px">✅ Sin novedades abiertas</div>') +
     '</div>';
   document.getElementById('drawer').classList.add('show');
   document.getElementById('drawer-bg').classList.add('show');
 }
 function cerrarDetalle() {
+  detalleAbierto = null;
   document.getElementById('drawer').classList.remove('show');
   document.getElementById('drawer-bg').classList.remove('show');
 }
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarDetalle(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (cierre) cancelarCierre(); else cerrarDetalle(); } });
 
-// ── Modo TV ──
+// ── Modo TV (siempre mosaico, ordenado por críticas) ──
 function toggleTV() {
   const on = !document.body.classList.contains('tv');
   document.body.classList.toggle('tv', on);
   document.getElementById('btn-tv').textContent = on ? '✕ Salir TV' : '📺 TV';
   if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
   if (!on && document.fullscreenElement) document.exitFullscreen().catch(function () {});
-  if (on) { filtroEstado = ''; document.getElementById('f-orden').value = 'gravedad'; render(); }
+  if (on) filtroEstado = '';
+  render();
 }
 document.addEventListener('fullscreenchange', function () {
-  if (!document.fullscreenElement && document.body.classList.contains('tv')) { document.body.classList.remove('tv'); document.getElementById('btn-tv').textContent = '📺 TV'; }
+  if (!document.fullscreenElement && document.body.classList.contains('tv')) { document.body.classList.remove('tv'); document.getElementById('btn-tv').textContent = '📺 TV'; render(); }
 });
 // dashboard.html?tv=1 abre directo en modo TV (para dejar fijo en un televisor)
 if (params.get('tv') === '1') { document.body.classList.add('tv'); document.getElementById('btn-tv').textContent = '✕ Salir TV'; }
@@ -302,7 +483,8 @@ function tick() {
 tick(); setInterval(tick, 15000);
 
 cargar();
-setInterval(function () { if (!document.hidden) cargar(); }, REFRESH_MS);
+// No refrescar mientras alguien está confirmando un cierre
+setInterval(function () { if (!document.hidden && !cierre) cargar(); }, REFRESH_MS);
 </script>
 </body>
 </html>
