@@ -23,6 +23,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
 .seg button { border: none; background: transparent; color: var(--muted); font-family: var(--cond); font-size: 15px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 10px 4px; border-radius: 9px; cursor: pointer; }
 .seg button.on { background: var(--gold); color: #0d1117; }
+.seg.bloq button:not(.on) { opacity: .35; cursor: not-allowed; }
+.seg.bloq button.on { cursor: default; }
+.turno-hint { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.turno-hint:empty { display: none; }
 .lbl { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
 .search { position: relative; }
 .search input { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 20px; font-family: var(--cond); font-weight: 700; letter-spacing: .04em; padding: 14px 16px 14px 46px; outline: none; -webkit-appearance: none; }
@@ -130,6 +134,7 @@ body.ac-abierta .progress { position: static; }
     <div>
       <div class="lbl">Turno</div>
       <div class="seg" id="seg-turno"></div>
+      <div class="turno-hint" id="turno-hint"></div>
     </div>
     <div class="search">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -208,6 +213,8 @@ let CTRL = null;          // control original (modo corrección)
 async function cargar() {
   try {
     INIT = await api('init', {}, { retry: true });
+    TURNO_FIJO = INIT.turnos.indexOf(INIT.usuario && INIT.usuario.turno) > -1 ? INIT.usuario.turno : '';
+    if (TURNO_FIJO) turnoSel = TURNO_FIJO;
     FLOTA = {};
     INIT.flota.unidades.forEach(function (u) { FLOTA[u.interno] = u; });
     if (EDITAR) { await abrirCorreccion(); return; }
@@ -268,14 +275,24 @@ function mostrarPaso(p) {
 }
 
 // ── Turno ──────────────────────────────────────────────────────
+// Quien tiene turno asignado en su perfil carga siempre en ese turno (bloqueado).
+// Quien no tiene turno lo elige; viene marcado el de la hora.
+// Al corregir un control, quien tiene turno asignado conserva el turno original del control.
 let turnoSel = '';
+let TURNO_FIJO = '';
+function turnoBloqueado() { return !!TURNO_FIJO; }
 function renderTurnos(actual) {
   turnoSel = turnoSel || actual;
-  document.getElementById('seg-turno').innerHTML = INIT.turnos.map(function (t) {
-    return '<button type="button" class="' + (t === turnoSel ? 'on' : '') + '" onclick="setTurno(\'' + esc(t) + '\')">' + esc(t) + '</button>';
+  const bloq = turnoBloqueado();
+  const seg = document.getElementById('seg-turno');
+  seg.classList.toggle('bloq', bloq);
+  seg.innerHTML = INIT.turnos.map(function (t) {
+    return '<button type="button" class="' + (t === turnoSel ? 'on' : '') + '"' + (bloq ? ' disabled' : '') + ' onclick="setTurno(\'' + esc(t) + '\')">' + esc(t) + '</button>';
   }).join('');
+  document.getElementById('turno-hint').textContent = !bloq ? '' :
+    (EDITAR ? '🔒 Se mantiene el turno del control original' : '🔒 Turno asignado en tu perfil');
 }
-function setTurno(t) { turnoSel = t; renderTurnos(t); if (S) { S.turno = t; guardarBorrador(); } }
+function setTurno(t) { if (turnoBloqueado()) return; turnoSel = t; renderTurnos(t); if (S) { S.turno = t; guardarBorrador(); } }
 
 // ── Lista de unidades ──────────────────────────────────────────
 function itemsPara(unidad) {
@@ -358,7 +375,8 @@ function retomarBorrador() {
   const u = INIT.unidades.filter(function (x) { return x.interno === b.interno; })[0];
   if (!u) { toast('Esa unidad ya no está activa', 'fail'); borrarBorrador(); renderBorrador(); return; }
   S = b;
-  turnoSel = b.turno || turnoSel;
+  if (TURNO_FIJO) S.turno = TURNO_FIJO;     // el turno del perfil manda aunque el borrador diga otro
+  turnoSel = S.turno || turnoSel;
   abrirChecklist(u);
 }
 function confirmar(msg) { return window.confirm(msg); }
@@ -375,6 +393,7 @@ function elegirUnidad(interno) {
   if (b && b.interno === interno) S = b;
   else S = { interno: interno, usuario: session.id, req_id: nuevoReqId(), turno: turnoSel, km: '', horometro: '', obs: '', resp: {}, ts: Date.now(),
              movimiento: '', chofer: '', cargado: '', cargado_obs: '' };
+  if (TURNO_FIJO) S.turno = TURNO_FIJO;
   guardarBorrador();
   abrirChecklist(u);
 }

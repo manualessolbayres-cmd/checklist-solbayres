@@ -1,6 +1,18 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 5 (corrección de controles)
+## ⚡ Actualizar a la versión 6 (turno fijo por perfil)
+No cambia hojas ni columnas: no hace falta correr `setup`.
+1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
+2. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
+3. Subí al repo todos los archivos del paquete (no la carpeta `backend/`).
+
+### Cómo funciona el turno
+- **Con turno en el perfil** (*Configuración → Usuarios → Turno*): al cargar una auditoría o un chequeo de barrera, el turno queda fijo en el suyo y no se puede cambiar. El servidor también lo fuerza, aunque se intente mandar otro.
+- **Sin turno en el perfil** (—): elige el turno al cargar; viene marcado el de la hora (Mañana 6 a 14, Tarde 14 a 22, Noche 22 a 6).
+- **Correcciones:** quien tiene turno asignado no cambia el turno del control: queda el original. Quien no tiene turno sí lo puede corregir.
+- Si el administrador cambia o quita el turno de alguien, rige desde su próxima acción, sin que tenga que volver a ingresar.
+
+## Actualizar a la versión 5 (corrección de controles)
 No borra ni mueve datos: agrega la hoja *Ediciones* y cuatro columnas al final de *Checklists*.
 1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
 2. Ejecutá **`setup`**.
