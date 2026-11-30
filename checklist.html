@@ -80,7 +80,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .seg2.si-no button.no.on { background: var(--success); border-color: var(--success); color: #0d1117; }
 .req.falta { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
 .ac { position: relative; }
-.ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 30; box-shadow: 0 12px 28px rgba(0,0,0,.45); display: none; }
+.ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 45; box-shadow: 0 12px 28px rgba(0,0,0,.45); display: none; scrollbar-width: thin; scrollbar-color: #3b4558 var(--bg2); }
+.ac-list::-webkit-scrollbar { width: 8px; } .ac-list::-webkit-scrollbar-track { background: var(--bg2); border-radius: 10px; } .ac-list::-webkit-scrollbar-thumb { background: #3b4558; border-radius: 4px; }
+/* Mientras la lista de choferes está abierta, la barra de progreso no se queda pegada arriba */
+body.ac-abierta .progress { position: static; }
 .ac-list.show { display: block; }
 .ac-op { padding: 12px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid rgba(42,49,64,.6); }
 .ac-op:last-child { border-bottom: none; }
@@ -475,8 +478,9 @@ function activarChofer() {
     else if (!lista.length && escrito) html += '<div class="ac-op" style="color:var(--muted);cursor:default">No está en la lista. Escribí nombre y apellido para agregarlo.</div>';
     list.innerHTML = html || '<div class="ac-op" style="color:var(--muted);cursor:default">Escribí el nombre del chofer</div>';
     list.classList.add('show');
+    document.body.classList.add('ac-abierta');
   };
-  const elegir = function (v) { inp.value = v; S.chofer = v; list.classList.remove('show'); acSel = -1; hintChofer(); guardarBorrador(); };
+  const elegir = function (v) { inp.value = v; S.chofer = v; list.classList.remove('show'); document.body.classList.remove('ac-abierta'); acSel = -1; hintChofer(); guardarBorrador(); };
   inp.addEventListener('focus', function () { acSel = -1; pintar(); });
   inp.addEventListener('input', function () { S.chofer = inp.value.trim().replace(/\s+/g, ' '); acSel = -1; pintar(); hintChofer(); guardarBorrador(); document.getElementById('req-chofer').classList.remove('falta'); });
   inp.addEventListener('keydown', function (e) {
@@ -484,11 +488,11 @@ function activarChofer() {
     if (e.key === 'ArrowDown') { acSel = Math.min(acSel + 1, ops.length - 1); pintar(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { acSel = Math.max(acSel - 1, 0); pintar(); e.preventDefault(); }
     else if (e.key === 'Enter') { e.preventDefault(); if (acSel > -1 && ops[acSel]) elegir(ops[acSel].dataset.v); else if (ops.length === 1) elegir(ops[0].dataset.v); }
-    else if (e.key === 'Escape') list.classList.remove('show');
+    else if (e.key === 'Escape') { list.classList.remove('show'); document.body.classList.remove('ac-abierta'); }
   });
   list.addEventListener('mousedown', function (e) { const o = e.target.closest('.ac-op[data-v]'); if (o) { e.preventDefault(); elegir(o.dataset.v); } });
   inp.addEventListener('blur', function () {
-    setTimeout(function () { list.classList.remove('show'); }, 150);
+    setTimeout(function () { list.classList.remove('show'); document.body.classList.remove('ac-abierta'); }, 150);
     const ex = choferExacto(inp.value);
     if (ex) { inp.value = ex; S.chofer = ex; guardarBorrador(); }
     hintChofer();
