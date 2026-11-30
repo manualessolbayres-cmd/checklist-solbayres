@@ -1,6 +1,23 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 4 (chequeo de barrera + camiones cargados)
+## ⚡ Actualizar a la versión 5 (corrección de controles)
+No borra ni mueve datos: agrega la hoja *Ediciones* y cuatro columnas al final de *Checklists*.
+1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
+2. Ejecutá **`setup`**.
+3. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
+4. Subí al repo todos los archivos del paquete (no la carpeta `backend/`).
+
+### Cómo funciona la corrección
+- **Quién y hasta cuándo:** el autor corrige lo suyo hasta las 23:59 del mismo día. Jefe de turno, jefe, gerente y admin corrigen el control de cualquiera hasta 7 días después.
+- **Dónde:** en la pantalla **Controles** (historial con filtros) o con el botón *Corregir este control* que aparece al guardar.
+- **Motivo obligatorio.** Cada corrección queda registrada con quién la hizo, cuándo, el motivo y qué cambió (antes → después).
+- **Qué se puede cambiar:** respuestas, observaciones, turno, km y horómetro, la unidad (si se eligió mal) y, en la barrera, el movimiento, el chofer y el camión cargado.
+- **Novedades:**
+  - Un NO OK que pasa a OK quita el reporte de ese control. Si nadie más reportó la falla, la novedad se **anula**; si hubo otros reportes, se recalculan los reportes y el color.
+  - Un OK que pasa a NO OK se procesa como un reporte de ese control.
+  - Si la novedad ya está *en curso* o *resuelta*, no se toca.
+
+## Actualizar a la versión 4 (chequeo de barrera + camiones cargados)
 Esta actualización **no borra ni mueve datos**: agrega hojas y columnas nuevas al final.
 
 1. **Apps Script:** reemplazá todo `Code.gs` por el nuevo y guardá.
@@ -19,6 +36,7 @@ Esta actualización **no borra ni mueve datos**: agrega hojas y columnas nuevas 
 |---|---|---|
 | `checklist.html` | Auditor, jefes, gerente, admin | Auditoría completa desde el celular/tablet. Guarda borrador si se corta la señal o se cierra la app. |
 | `checklist.html?tipo=barrera` | Chequeador, auditor, jefes, gerente, admin | Chequeo de barrera: ingreso/egreso, chofer (lista con búsqueda, los nuevos se agregan solos), Documentación y cabina + Luces y señalización + Carrocería, y **camión cargado** SÍ/NO con comentario. Cuenta como control del día y sus NO OK abren novedades; "camión cargado" es solo informativo. |
+| `controles.html` | Todos (auditores y chequeadores ven solo los suyos) | Historial de controles con detalle, correcciones y botón **Corregir**. |
 | `cargados.html` | Jefes, gerente, admin | Camiones cargados por período, por chofer y por unidad, con Excel. |
 | `dashboard.html` | Todos (y sin login) | **Listado** compacto (cada unidad en un renglón, se despliega con un toque) de toda la flota, ordenable por fallas críticas, gravedad o interno (mayor/menor), con la observación escrita del auditor en cada novedad. Con usuario que puede cerrar novedades aparece **✓ OK** en cada una, con confirmación. Sin login es solo lectura. Vista **Mosaico** y botón **📺 TV** (o `dashboard.html?tv=1`) para el televisor. Se actualiza sola cada 1 minuto. |
 | `novedades.html` | Todos ven · cierran: administrativo, jefes, gerente, admin | Seguimiento: en curso / resolver (con comentario) + historial + Excel. |

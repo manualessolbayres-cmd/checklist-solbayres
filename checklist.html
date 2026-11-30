@@ -91,6 +91,12 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .hint-ch.nuevo { color: var(--gold); }
 .cargado-panel { border-color: rgba(240,136,62,.4); }
 
+.edit-banner { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(232,160,32,.5); background: rgba(232,160,32,.1); font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.edit-banner b { color: var(--gold); }
+.edit-banner .btn { padding: 8px 12px; font-size: 13px; margin-left: auto; }
+.cambios { padding: 6px 16px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.cambios div::before { content: '• '; color: var(--gold); }
+
 /* Paso 3: resultado */
 .res { padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .res-icon { font-size: 54px; line-height: 1; }
@@ -136,6 +142,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 
   <!-- PASO 2: ítems -->
   <section id="paso-items" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <div id="edit-banner"></div>
     <div class="panel unit-card" id="unit-card"></div>
     <div class="progress">
       <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
@@ -156,6 +163,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
       <div class="hint-ch">Es solo informativo: no abre novedades ni cambia el estado de la unidad.</div>
     </div>
     <div class="panel final">
+      <div class="field req" id="motivo-wrap" style="display:none">
+        <label for="motivo">Motivo de la corrección (obligatorio)</label>
+        <textarea id="motivo" rows="2" maxlength="300" placeholder="Ej.: marqué mal frenos, era otro chofer, me equivoqué de unidad…"></textarea>
+      </div>
       <div class="field">
         <label for="obs-gral">Observaciones generales (opcional)</label>
         <textarea id="obs-gral" rows="3" maxlength="500" placeholder="Algo más que quieras dejar registrado"></textarea>
@@ -187,6 +198,8 @@ let INIT = null;          // respuesta de /init
 let FLOTA = {};           // interno -> estado (novedades, último control)
 let filtro = BARRERA ? 'todas' : 'pendientes';
 let S = null;             // checklist en curso
+const EDITAR = new URLSearchParams(location.search).get('editar') || '';   // id del control a corregir
+let CTRL = null;          // control original (modo corrección)
 
 // ── Carga inicial ───────────────────────────────────────────────
 async function cargar() {
@@ -194,6 +207,7 @@ async function cargar() {
     INIT = await api('init', {}, { retry: true });
     FLOTA = {};
     INIT.flota.unidades.forEach(function (u) { FLOTA[u.interno] = u; });
+    if (EDITAR) { await abrirCorreccion(); return; }
     document.getElementById('cargando').classList.add('hidden');
     renderTurnos(INIT.turno_actual);
     mostrarPaso('unidad');
@@ -202,6 +216,47 @@ async function cargar() {
   } catch (e) {
     document.getElementById('cargando').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div><br><button class="btn btn-primary" onclick="location.reload()">Reintentar</button>';
   }
+}
+
+// ── Modo corrección de un control ya guardado ────────────────────
+async function abrirCorreccion() {
+  const d = await api('controlDetalle', { id: EDITAR }, { retry: true });
+  const c = d.control;
+  if (!d.puede_editar) {
+    document.getElementById('cargando').innerHTML = '<div class="error-msg show">' + esc(d.motivo_no_edita) + '</div><br><a class="btn btn-sec" href="controles.html">Volver a controles</a>';
+    return;
+  }
+  CTRL = c;
+  document.title = 'Corregir control — Solbayres';
+  document.querySelector('.topbar-title').innerHTML = 'Corregir <span>' + (BARRERA ? 'chequeo' : 'checklist') + '</span>';
+  document.querySelector('.topbar .nav-back').href = 'controles.html';
+  document.getElementById('motivo-wrap').style.display = '';
+  document.querySelector('.topbar .nav-back').textContent = '←';
+  S = { interno: c.interno, usuario: session.id, turno: c.turno, km: c.km || '', horometro: c.horometro || '', obs: c.observaciones || '',
+        movimiento: c.movimiento || '', chofer: c.chofer || '', cargado: c.cargado || '', cargado_obs: c.cargado_obs || '', resp: {} };
+  Object.keys(d.detalle).forEach(function (id) { S.resp[id] = { estado: d.detalle[id].estado, obs: d.detalle[id].obs || '' }; });
+  turnoSel = c.turno;
+  document.getElementById('cargando').classList.add('hidden');
+  renderTurnos(c.turno);
+  const u = INIT.unidades.filter(function (x) { return x.interno === c.interno; })[0];
+  if (!u) { document.getElementById('cargando').classList.remove('hidden'); document.getElementById('cargando').innerHTML = '<div class="error-msg show">La unidad ' + esc(c.interno) + ' ya no está activa.</div>'; return; }
+  abrirChecklist(u);
+}
+
+function bannerCorreccion() {
+  const el = document.getElementById('edit-banner');
+  if (!CTRL) { el.innerHTML = ''; return; }
+  const f = CTRL.fecha_hora;
+  el.innerHTML = '<div class="edit-banner">✏️ <div>Corrigiendo el ' + (CTRL.tipo === 'barrera' ? 'chequeo' : 'control') + ' del <b>' + esc(f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16)) + '</b> de ' + esc(CTRL.usuario_nombre) +
+    (CTRL.ediciones ? ' · ya corregido ' + CTRL.ediciones + (CTRL.ediciones === 1 ? ' vez' : ' veces') : '') + '</div>' +
+    '<button type="button" class="btn btn-sec" onclick="cambiarUnidad()">Cambiar unidad</button></div>';
+}
+function cambiarUnidad() {
+  filtro = 'todas';
+  document.querySelectorAll('#filtros .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.f === 'todas'); });
+  document.getElementById('draft-banner').innerHTML = '<div class="edit-banner">Elegí la unidad correcta. Las respuestas se mantienen en los ítems que coinciden.</div>';
+  renderUnidades();
+  mostrarPaso('unidad');
 }
 
 function mostrarPaso(p) {
@@ -280,7 +335,7 @@ function leerBorrador() {
   } catch (e) { return null; }
 }
 function guardarBorrador() {
-  if (!S) return;
+  if (!S || EDITAR) return;
   S.ts = Date.now();
   try { localStorage.setItem(BORRADOR_KEY, JSON.stringify(S)); } catch (e) {}
 }
@@ -309,6 +364,7 @@ function confirmar(msg) { return window.confirm(msg); }
 function elegirUnidad(interno) {
   const u = INIT.unidades.filter(function (x) { return x.interno === interno; })[0];
   if (!u) return;
+  if (EDITAR && S) { S.interno = interno; abrirChecklist(u); return; }   // corrección: cambia la unidad y conserva respuestas
   const b = leerBorrador();
   if (b && b.interno !== interno && Object.keys(b.resp).length) {
     if (!confirmar('Tenés un checklist sin terminar de la unidad ' + b.interno + '. Si empezás otro, se descarta. ¿Seguir?')) return;
@@ -322,13 +378,18 @@ function elegirUnidad(interno) {
 
 function abrirChecklist(u) {
   S.items = itemsPara(u).map(function (i) { return i.id; });
+  if (EDITAR) {
+    // En la corrección, lo que no estaba marcado como NO OK / N/A era OK
+    S.items.forEach(function (id) { if (!S.resp[id]) S.resp[id] = { estado: 'ok', obs: '' }; });
+    bannerCorreccion();
+  }
   const st = FLOTA[u.interno];
   const novPorItem = {};
   if (st) st.novedades.forEach(function (n) { novPorItem[n.item_id] = n; });
 
   // Tarjeta de la unidad
   let warn = '';
-  if (st && st.controlada_hoy && !BARRERA) warn = '<div class="warn">Esta unidad ya se controló hoy a las ' + esc(hora(st.ult_fecha)) + ' (' + esc(st.ult_usuario) + '). Podés hacer otro control igual.</div>';
+  if (st && st.controlada_hoy && !BARRERA && !EDITAR) warn = '<div class="warn">Esta unidad ya se controló hoy a las ' + esc(hora(st.ult_fecha)) + ' (' + esc(st.ult_usuario) + '). Podés hacer otro control igual.</div>';
   document.getElementById('unit-card').innerHTML =
     '<div class="unit-card-top"><div class="unit-num">' + esc(u.interno) + '</div>' +
     '<div class="unit-info"><div class="unit-fam">' + esc(u.familia) + '</div><div class="unit-sub">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + ' · Turno ' + esc(S.turno) + '</div></div>' +
@@ -498,9 +559,10 @@ function actualizarProgreso() {
     document.getElementById('cc-' + ci).textContent = n + '/' + its.length;
   });
   const btn = document.getElementById('btn-save');
-  btn.textContent = hechos < tot ? 'Faltan ' + (tot - hechos) + ' ítems' : (BARRERA ? 'Guardar chequeo' : 'Guardar checklist');
+  btn.textContent = hechos < tot ? 'Faltan ' + (tot - hechos) + ' ítems' : (EDITAR ? 'Guardar corrección' : BARRERA ? 'Guardar chequeo' : 'Guardar checklist');
 }
 
+document.getElementById('motivo').addEventListener('input', function () { document.getElementById('motivo-wrap').classList.remove('falta'); });
 document.getElementById('obs-gral').addEventListener('input', function () { if (S) { S.obs = this.value; guardarBorrador(); } });
 
 // ── Guardar ────────────────────────────────────────────────────
@@ -529,6 +591,16 @@ async function guardar() {
   const nokSinObs = S.items.filter(function (id) { return S.resp[id].estado === 'no_ok' && !String(S.resp[id].obs || '').trim(); }).length;
   if (nokSinObs && !confirmar(nokSinObs + ' ítem(s) NO OK sin observación. Una descripción ayuda al taller. ¿Guardar igual?')) return;
 
+  if (EDITAR) {
+    const mot = document.getElementById('motivo').value.trim();
+    if (mot.length < 5) {
+      document.getElementById('motivo-wrap').classList.add('falta');
+      document.getElementById('motivo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('motivo').focus();
+      toast('Escribí el motivo de la corrección', 'fail');
+      return;
+    }
+  }
   guardando = true;
   const btn = document.getElementById('btn-save');
   btn.disabled = true; btn.textContent = 'Guardando…';
@@ -538,6 +610,11 @@ async function guardar() {
     respuestas: S.items.map(function (id) { return { item_id: id, estado: S.resp[id].estado, obs: S.resp[id].obs || '' }; })
   };
   try {
+    if (EDITAR) {
+      const rc = await api('editarChecklist', { id: EDITAR, motivo: document.getElementById('motivo').value.trim(), datos: JSON.stringify(datos) });
+      mostrarCorreccion(rc);
+      return;
+    }
     // Reintentar es seguro: el req_id evita que se guarde dos veces
     const r = await api('guardarChecklist', { req_id: S.req_id, datos: JSON.stringify(datos) }, { retry: true });
     const interno = S.interno;
@@ -547,7 +624,7 @@ async function guardar() {
     mostrarResultado(interno, r);
     refrescarFlota();
   } catch (e) {
-    toast(e.message + ' — el checklist quedó guardado en el teléfono, probá de nuevo.', 'fail');
+    toast(EDITAR ? e.message : e.message + ' — el checklist quedó guardado en el teléfono, probá de nuevo.', 'fail');
     btn.disabled = false;
     actualizarProgreso();
   } finally {
@@ -582,7 +659,34 @@ function mostrarResultado(interno, r) {
     '</div>' +
     nov +
     '<div class="acts-col"><button class="btn btn-primary" onclick="otroChecklist()">' + (BARRERA ? 'Hacer otro chequeo' : 'Hacer otro checklist') + '</button>' +
+    (r.id ? '<a class="btn btn-sec" href="checklist.html?' + (BARRERA ? 'tipo=barrera&' : '') + 'editar=' + encodeURIComponent(r.id) + '">✏️ Corregir este ' + (BARRERA ? 'chequeo' : 'control') + '</a>' : '') +
     '<a class="btn btn-sec" href="index.html">Ir al inicio</a></div>';
+  mostrarPaso('resultado');
+}
+
+const EFECTO = {
+  anulada: ['Anulada', 'verde', 'la había abierto este control y nadie más la reportó'],
+  recalculada: ['Recalculada', null, 'se le restó el reporte de este control'],
+  sin_tocar: ['Sin cambios', null, 'está en curso o resuelta: no se modificó'],
+  nueva: ['Nueva', null, ''], reiterada: ['Reiterada', null, ''], reincidencia: ['Reincidencia', null, ''], ya_reportada_hoy: ['Ya reportada ese día', null, '']
+};
+function mostrarCorreccion(r) {
+  const t = document.getElementById('toast'); if (t) t.style.opacity = '0';
+  const res = RES[r.resultado] || RES.apto;
+  const det = r.novedades.detalle || [];
+  document.getElementById('paso-resultado').innerHTML =
+    '<div class="panel res ' + esc(r.resultado) + '"><div class="res-icon">✏️</div><div class="res-title">Corrección guardada</div>' +
+    '<div class="res-sub">Unidad ' + esc(r.interno) + ' · ahora: <b style="color:var(--text)">' + res.titulo + '</b> · ' + r.no_ok + ' NO OK</div></div>' +
+    '<div class="panel"><div class="cat-head"><div class="cat-name">Qué cambió</div></div><div class="cambios">' +
+      r.cambios.map(function (c) { return '<div>' + esc(c) + '</div>'; }).join('') + '</div></div>' +
+    (det.length ? '<div class="panel"><div class="cat-head"><div class="cat-name">Efecto en novedades</div></div><div class="nov-list">' +
+      det.map(function (d) {
+        const e = EFECTO[d.tipo] || [d.tipo, null, ''];
+        const g = e[1] || d.gravedad;
+        return '<div class="nov-row"><span class="dot g-' + esc(g) + '"></span><div class="txt">' + esc(d.item) + (e[2] ? '<div class="muted" style="font-size:12px">' + e[2] + '</div>' : '') + '</div>' +
+          '<span class="badge b-' + esc(g) + '">' + e[0] + (d.reportes > 1 ? ' · ' + d.reportes : '') + '</span></div>';
+      }).join('') + '</div></div>' : '') +
+    '<div class="acts-col"><a class="btn btn-primary" href="controles.html">Volver a controles</a><a class="btn btn-sec" href="index.html">Ir al inicio</a></div>';
   mostrarPaso('resultado');
 }
 
@@ -603,6 +707,7 @@ function otroChecklist() {
 
 // Botón "atrás" del celular: vuelve a la lista sin perder lo cargado
 window.addEventListener('popstate', function () {
+  if (EDITAR) return;
   if (!document.getElementById('paso-items').classList.contains('hidden')) {
     renderBorrador();
     renderUnidades();

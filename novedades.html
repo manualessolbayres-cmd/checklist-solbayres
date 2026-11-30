@@ -108,7 +108,7 @@ const qs = new URLSearchParams(location.search);
 let estado = 'abiertas', grav = '', LISTA = [];
 if (qs.get('interno')) document.getElementById('f-buscar').value = qs.get('interno');
 
-const EST_LBL = { pendiente: 'Pendiente', en_curso: 'En curso', resuelta: 'Resuelta' };
+const EST_LBL = { pendiente: 'Pendiente', en_curso: 'En curso', resuelta: 'Resuelta', anulada: 'Anulada' };
 const LOG_LBL = {
   alta: ['Alta de la novedad', 'var(--amarilla)'],
   alta_reincidencia: ['Alta por reincidencia', 'var(--naranja)'],
@@ -117,7 +117,12 @@ const LOG_LBL = {
   visto_ok: ['Marcada OK en un checklist', 'var(--success)'],
   estado_pendiente: ['Volvió a pendiente', 'var(--muted)'],
   estado_en_curso: ['Pasó a en curso', 'var(--gold)'],
-  estado_resuelta: ['Resuelta', 'var(--success)']
+  estado_resuelta: ['Resuelta', 'var(--success)'],
+  correccion: ['Corrección de un control', 'var(--gold)'],
+  alta_corregido: ['Alta (quitada por corrección)', 'var(--muted)'],
+  alta_reincidencia_corregido: ['Alta por reincidencia (quitada por corrección)', 'var(--muted)'],
+  reiteracion_corregido: ['Reporte (quitado por corrección)', 'var(--muted)'],
+  reporte_mismo_dia_corregido: ['Reporte del mismo día (quitado por corrección)', 'var(--muted)']
 };
 
 function f(fh) { return fh ? fh.slice(8, 10) + '/' + fh.slice(5, 7) + '/' + fh.slice(2, 4) + ' ' + fh.slice(11, 16) : '—'; }

@@ -99,12 +99,14 @@ const DISPONIBLE = {
   'estadisticas.html': true,
   'config.html':       true,
   'checklist.html?tipo=barrera': true,
-  'cargados.html':     true
+  'cargados.html':     true,
+  'controles.html':    true
 };
 
 const CARDS = [
   { href: 'checklist.html', icon: '✅', titulo: 'Hacer checklist', desc: 'Auditoría completa de una unidad desde el celular o la tablet', roles: ROLES_CARGAN, primary: true },
   { href: 'checklist.html?tipo=barrera', icon: '🚧', titulo: 'Chequeo de barrera', desc: 'Inspección rápida al ingreso o egreso: cabina, luces, carrocería y camión cargado', roles: ROLES_BARRERA, primary: true },
+  { href: 'controles.html', icon: '📋', titulo: 'Controles', desc: 'Historial de checklists y chequeos. Corregí uno si te equivocaste', roles: ROLES_TODOS },
   { href: 'dashboard.html', icon: '🖥️', titulo: 'Pantalla de flota', desc: 'Todas las unidades listadas con su estado y gravedad', roles: ROLES_TODOS },
   { href: 'novedades.html', icon: '🔧', titulo: 'Novedades', desc: 'Fallas abiertas, reiteradas y su seguimiento', roles: ROLES_TODOS },
   { href: 'cargados.html', icon: '🚛', titulo: 'Camiones cargados', desc: 'Ingresos y egresos con camión cargado, por chofer y por unidad', roles: ROLES_STATS },
