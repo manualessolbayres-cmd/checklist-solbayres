@@ -366,9 +366,10 @@ function unidadesFiltradas() {
 }
 
 function ctrlTxt(u) {
-  if (u.controlada_hoy) return { cls: 'ok', txt: '✓ Hoy ' + hora(u.ult_fecha) + (u.ult_usuario ? ' · ' + u.ult_usuario : '') };
+  const tipo = u.ult_tipo === 'barrera' ? ' (barrera)' : '';
+  if (u.controlada_hoy) return { cls: 'ok', txt: '✓ Hoy ' + hora(u.ult_fecha) + (u.ult_usuario ? ' · ' + u.ult_usuario : '') + tipo };
   if (u.dias_sin_control === null) return { cls: 'no', txt: '⚫ Nunca controlada' };
-  return { cls: 'no', txt: '⚫ Sin control hoy · últ. ' + (u.dias_sin_control === 1 ? 'ayer' : 'hace ' + u.dias_sin_control + ' d') + (u.ult_usuario ? ' · ' + u.ult_usuario : '') };
+  return { cls: 'no', txt: '⚫ Sin control hoy · últ. ' + (u.dias_sin_control === 1 ? 'ayer' : 'hace ' + u.dias_sin_control + ' d') + (u.ult_usuario ? ' · ' + u.ult_usuario : '') + tipo };
 }
 
 function render() {

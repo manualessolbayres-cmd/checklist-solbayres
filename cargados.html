@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1117">
+<title>Camiones cargados — Checklist Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1200px; margin: 0 auto; padding: 14px 18px 40px; display: flex; flex-direction: column; gap: 12px; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bar input[type=date] { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 7px 10px; color-scheme: dark; }
+.bar .btn { padding: 8px 14px; font-size: 13px; }
+.rango { font-size: 13px; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { padding: 12px 14px; }
+.t-num { font-family: var(--cond); font-size: 30px; font-weight: 800; line-height: 1; }
+.t-lbl { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.c-title { font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 7px 8px; border-bottom: 1px solid rgba(42,49,64,.6); vertical-align: top; }
+td.n, th.n { text-align: right; }
+td.int { font-family: var(--cond); font-size: 16px; font-weight: 800; }
+.tbl { overflow-x: auto; }
+.hb { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 3px 10px; align-items: center; }
+.hb-lbl { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hb-val { font-family: var(--cond); font-size: 15px; font-weight: 800; text-align: right; grid-row: span 2; }
+.hb-track { height: 7px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.hb-fill { height: 100%; background: var(--naranja); border-radius: 0 4px 4px 0; }
+.hbars { display: flex; flex-direction: column; gap: 8px; }
+.mov { font-family: var(--cond); font-weight: 700; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .t-num { font-size: 24px; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Camiones <span>cargados</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="chips" id="presets">
+    <button class="chip on" data-p="hoy">Hoy</button>
+    <button class="chip" data-p="ayer">Ayer</button>
+    <button class="chip" data-p="7">Últimos 7 días</button>
+    <button class="chip" data-p="mes">Este mes</button>
+    <button class="chip" data-p="mesant">Mes anterior</button>
+  </div>
+  <div class="bar">
+    <input type="date" id="desde"> <span class="muted">a</span> <input type="date" id="hasta">
+    <button class="btn btn-sec" onclick="cargar()">Ver</button>
+    <button class="btn btn-sec" onclick="exportar()" id="btn-xls">⬇ Excel</button>
+    <div class="rango" id="rango"></div>
+  </div>
+  <div id="contenido"><div class="loading"><div class="spinner"></div>Cargando…</div></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_STATS, 'Camiones cargados');
+let DATA = null;
+
+function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fd(f) { return f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4); }
+
+function preset(p) {
+  const h = new Date(); let d = new Date(h), a = new Date(h);
+  if (p === 'ayer') { d.setDate(h.getDate() - 1); a = new Date(d); }
+  else if (p === '7') d.setDate(h.getDate() - 6);
+  else if (p === 'mes') d = new Date(h.getFullYear(), h.getMonth(), 1);
+  else if (p === 'mesant') { d = new Date(h.getFullYear(), h.getMonth() - 1, 1); a = new Date(h.getFullYear(), h.getMonth(), 0); }
+  document.getElementById('desde').value = iso(d);
+  document.getElementById('hasta').value = iso(a);
+  cargar();
+}
+document.getElementById('presets').addEventListener('click', function (e) {
+  const b = e.target.closest('.chip'); if (!b) return;
+  this.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+  preset(b.dataset.p);
+});
+['desde', 'hasta'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { document.querySelectorAll('#presets .chip').forEach(function (c) { c.classList.remove('on'); }); }); });
+
+async function cargar() {
+  document.getElementById('contenido').innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>';
+  try {
+    DATA = await api('cargados', { desde: document.getElementById('desde').value, hasta: document.getElementById('hasta').value }, { retry: true });
+    render();
+  } catch (e) { document.getElementById('contenido').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+}
+
+function barras(lista) {
+  if (!lista.length) return '<div class="empty" style="padding:16px">—</div>';
+  const max = lista[0].veces;
+  return '<div class="hbars">' + lista.slice(0, 15).map(function (r) {
+    return '<div class="hb"><div class="hb-lbl">' + esc(r.clave) + '</div><div class="hb-val">' + r.veces + '</div><div class="hb-track"><div class="hb-fill" style="width:' + Math.round(r.veces * 100 / max) + '%"></div></div></div>';
+  }).join('') + '</div>';
+}
+
+function render() {
+  const d = DATA;
+  document.getElementById('rango').textContent = d.desde === d.hasta ? fd(d.desde) : fd(d.desde) + ' al ' + fd(d.hasta);
+  document.getElementById('btn-xls').disabled = !d.filas.length;
+  if (!d.filas.length) { document.getElementById('contenido').innerHTML = '<div class="panel empty">✅ Sin camiones cargados en el período</div>'; return; }
+  const filas = d.filas.slice().reverse();
+  document.getElementById('contenido').innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="tiles">' +
+      '<div class="panel tile"><div class="t-num" style="color:var(--naranja)">' + d.filas.length + '</div><div class="t-lbl">Camiones cargados</div></div>' +
+      '<div class="panel tile"><div class="t-num">' + d.por_chofer.length + '</div><div class="t-lbl">Choferes</div></div>' +
+      '<div class="panel tile"><div class="t-num">' + d.por_unidad.length + '</div><div class="t-lbl">Unidades</div></div>' +
+    '</div>' +
+    '<div class="grid2"><div class="panel card"><div class="c-title">Por chofer</div>' + barras(d.por_chofer) + '</div>' +
+      '<div class="panel card"><div class="c-title">Por unidad</div>' + barras(d.por_unidad) + '</div></div>' +
+    '<div class="panel card"><div class="c-title">Detalle</div><div class="tbl"><table><thead><tr><th>Fecha</th><th>Interno</th><th>Chofer</th><th>Mov.</th><th>Comentario</th><th class="hide-sm">Chequeó</th></tr></thead><tbody>' +
+      filas.map(function (r) {
+        return '<tr><td style="white-space:nowrap">' + esc(r.fecha_hora.slice(8, 10) + '/' + r.fecha_hora.slice(5, 7) + ' ' + r.fecha_hora.slice(11, 16)) + '</td><td class="int">' + esc(r.interno) + '</td>' +
+          '<td>' + esc(r.chofer) + '</td><td><span class="mov">' + (r.movimiento === 'Ingreso' ? '⬇ ' : '⬆ ') + esc(r.movimiento) + '</span></td>' +
+          '<td>' + (r.comentario ? '<i>' + esc(r.comentario) + '</i>' : '<span class="muted">—</span>') + '</td><td class="hide-sm">' + esc(r.chequeador) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div></div>';
+}
+
+function cargarSheetJS() {
+  return new Promise(function (ok, fail) {
+    if (window.XLSX) return ok();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = function () { fail(new Error('No se pudo cargar el exportador')); };
+    document.head.appendChild(s);
+  });
+}
+async function exportar() {
+  if (!DATA || !DATA.filas.length) return;
+  try {
+    await cargarSheetJS();
+    const wb = XLSX.utils.book_new();
+    const det = XLSX.utils.json_to_sheet(DATA.filas.map(function (r) {
+      return { 'Fecha': fd(r.fecha_hora), 'Hora': r.fecha_hora.slice(11, 16), 'Interno': r.interno, 'Dominio': r.dominio, 'Familia': r.familia, 'Chofer': r.chofer, 'Movimiento': r.movimiento, 'Comentario': r.comentario, 'Chequeó': r.chequeador, 'Turno': r.turno };
+    }));
+    det['!cols'] = [10, 7, 8, 10, 16, 24, 11, 40, 20, 9].map(function (w) { return { wch: w }; });
+    XLSX.utils.book_append_sheet(wb, det, 'Detalle');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DATA.por_chofer.map(function (r) { return { 'Chofer': r.clave, 'Veces': r.veces }; })), 'Por chofer');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DATA.por_unidad.map(function (r) { return { 'Interno': r.clave, 'Veces': r.veces }; })), 'Por unidad');
+    XLSX.writeFile(wb, 'camiones_cargados_' + DATA.desde + (DATA.desde === DATA.hasta ? '' : '_a_' + DATA.hasta) + '.xlsx');
+  } catch (e) { toast(e.message, 'fail'); }
+}
+
+if (session) { renderUserBadge(session, 'user-badge'); preset('hoy'); }
+</script>
+</body>
+</html>

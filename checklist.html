@@ -71,6 +71,26 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .final { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .btn-save { width: 100%; padding: 17px; font-size: 18px; }
 
+/* Barrera: movimiento, chofer, camión cargado */
+.extra { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg2 button { min-height: 48px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg3); color: var(--muted); font-family: var(--cond); font-size: 17px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.seg2 button.on { background: var(--gold); border-color: var(--gold); color: #0d1117; }
+.seg2.si-no button.si.on { background: var(--naranja); border-color: var(--naranja); color: #0d1117; }
+.seg2.si-no button.no.on { background: var(--success); border-color: var(--success); color: #0d1117; }
+.req.falta { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
+.ac { position: relative; }
+.ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 30; box-shadow: 0 12px 28px rgba(0,0,0,.45); display: none; }
+.ac-list.show { display: block; }
+.ac-op { padding: 12px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid rgba(42,49,64,.6); }
+.ac-op:last-child { border-bottom: none; }
+.ac-op:hover, .ac-op.sel { background: rgba(232,160,32,.12); }
+.ac-op mark { background: none; color: var(--gold); font-weight: 700; }
+.ac-op.nuevo { color: var(--gold); font-weight: 600; }
+.hint-ch { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.hint-ch.nuevo { color: var(--gold); }
+.cargado-panel { border-color: rgba(240,136,62,.4); }
+
 /* Paso 3: resultado */
 .res { padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .res-icon { font-size: 54px; line-height: 1; }
@@ -123,12 +143,24 @@ body { padding-bottom: env(safe-area-inset-bottom); }
       <div class="progress-txt" id="prog-txt">0/0</div>
     </div>
     <div id="cats" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="panel extra cargado-panel req" id="panel-cargado" style="display:none">
+      <div class="cat-name">Camión cargado</div>
+      <div class="seg2 si-no" id="seg-cargado">
+        <button type="button" class="si" onclick="setCargado('SI')">Sí</button>
+        <button type="button" class="no" onclick="setCargado('NO')">No</button>
+      </div>
+      <div class="field" id="cargado-obs-wrap" style="display:none">
+        <label for="cargado-obs">Comentario (opcional)</label>
+        <textarea id="cargado-obs" rows="2" maxlength="300" placeholder="Ej.: vuelve con residuos, no descargó en planta…"></textarea>
+      </div>
+      <div class="hint-ch">Es solo informativo: no abre novedades ni cambia el estado de la unidad.</div>
+    </div>
     <div class="panel final">
       <div class="field">
         <label for="obs-gral">Observaciones generales (opcional)</label>
         <textarea id="obs-gral" rows="3" maxlength="500" placeholder="Algo más que quieras dejar registrado"></textarea>
       </div>
-      <button type="button" class="btn btn-primary btn-save" id="btn-save" onclick="guardar()">Guardar checklist</button>
+      <button type="button" class="btn btn-primary btn-save" id="btn-save" onclick="guardar()">Guardar</button>
     </div>
   </section>
 
@@ -138,13 +170,22 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 
 <script src="common.js"></script>
 <script>
-const session = requireAuth(ROLES_CARGAN, 'Hacer checklist');
-const BORRADOR_KEY = 'ck_borrador';
+const TIPO = new URLSearchParams(location.search).get('tipo') === 'barrera' ? 'barrera' : 'auditoria';
+const BARRERA = TIPO === 'barrera';
+const session = requireAuth(BARRERA ? ROLES_BARRERA : ROLES_CARGAN, BARRERA ? 'Chequeo de barrera' : 'Hacer checklist');
+const BORRADOR_KEY = BARRERA ? 'ck_borrador_barrera' : 'ck_borrador';
+if (BARRERA) {
+  document.title = 'Chequeo de barrera — Solbayres';
+  document.querySelector('.topbar-title').innerHTML = 'Chequeo de <span>barrera</span>';
+  document.getElementById('panel-cargado').style.display = '';
+  // En la barrera las unidades pasan varias veces por día: arranca mostrando todas
+  document.querySelectorAll('#filtros .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.f === 'todas'); });
+}
 const BORRADOR_TTL = 12 * 60 * 60 * 1000;
 
 let INIT = null;          // respuesta de /init
 let FLOTA = {};           // interno -> estado (novedades, último control)
-let filtro = 'pendientes';
+let filtro = BARRERA ? 'todas' : 'pendientes';
 let S = null;             // checklist en curso
 
 // ── Carga inicial ───────────────────────────────────────────────
@@ -182,6 +223,7 @@ function setTurno(t) { turnoSel = t; renderTurnos(t); if (S) { S.turno = t; guar
 function itemsPara(unidad) {
   const fam = String(unidad.familia || '').toLowerCase(), mod = String(unidad.modelo || '').toLowerCase();
   return INIT.items.filter(function (i) {
+    if ((i.formularios || ['auditoria']).indexOf(TIPO) === -1) return false;
     if (!i.aplica_a.length) return true;
     return i.aplica_a.some(function (a) { a = a.toLowerCase(); return a === fam || a === mod; });
   });
@@ -249,7 +291,7 @@ function renderBorrador() {
   const el = document.getElementById('draft-banner');
   if (!b) { el.innerHTML = ''; return; }
   const n = Object.keys(b.resp).length;
-  el.innerHTML = '<div class="draft-banner"><div>📝 Tenés un checklist sin terminar de la unidad <strong>' + esc(b.interno) + '</strong> (' + n + ' ítems respondidos).</div>' +
+  el.innerHTML = '<div class="draft-banner"><div>📝 Tenés un ' + (BARRERA ? 'chequeo' : 'checklist') + ' sin terminar de la unidad <strong>' + esc(b.interno) + '</strong> (' + n + ' ítems respondidos).</div>' +
     '<div class="acts"><button class="btn btn-sec" onclick="descartarBorrador()">Descartar</button><button class="btn btn-primary" onclick="retomarBorrador()">Continuar</button></div></div>';
 }
 function descartarBorrador() { if (confirmar('¿Descartar el checklist sin terminar?')) { borrarBorrador(); renderBorrador(); } }
@@ -272,7 +314,8 @@ function elegirUnidad(interno) {
     if (!confirmar('Tenés un checklist sin terminar de la unidad ' + b.interno + '. Si empezás otro, se descarta. ¿Seguir?')) return;
   }
   if (b && b.interno === interno) S = b;
-  else S = { interno: interno, usuario: session.id, req_id: nuevoReqId(), turno: turnoSel, km: '', horometro: '', obs: '', resp: {}, ts: Date.now() };
+  else S = { interno: interno, usuario: session.id, req_id: nuevoReqId(), turno: turnoSel, km: '', horometro: '', obs: '', resp: {}, ts: Date.now(),
+             movimiento: '', chofer: '', cargado: '', cargado_obs: '' };
   guardarBorrador();
   abrirChecklist(u);
 }
@@ -285,15 +328,21 @@ function abrirChecklist(u) {
 
   // Tarjeta de la unidad
   let warn = '';
-  if (st && st.controlada_hoy) warn = '<div class="warn">Esta unidad ya se controló hoy a las ' + esc(hora(st.ult_fecha)) + ' (' + esc(st.ult_usuario) + '). Podés hacer otro control igual.</div>';
+  if (st && st.controlada_hoy && !BARRERA) warn = '<div class="warn">Esta unidad ya se controló hoy a las ' + esc(hora(st.ult_fecha)) + ' (' + esc(st.ult_usuario) + '). Podés hacer otro control igual.</div>';
   document.getElementById('unit-card').innerHTML =
     '<div class="unit-card-top"><div class="unit-num">' + esc(u.interno) + '</div>' +
     '<div class="unit-info"><div class="unit-fam">' + esc(u.familia) + '</div><div class="unit-sub">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + ' · Turno ' + esc(S.turno) + '</div></div>' +
     (st && st.novedades.length ? '<span class="badge b-' + st.gravedad + '">' + st.novedades.length + ' abiertas</span>' : '') + '</div>' + warn +
+    (BARRERA ? camposBarrera() :
     '<div class="grid2"><div class="field"><label for="inp-km">Kilómetros</label><input id="inp-km" inputmode="numeric" placeholder="ej. 154320" value="' + esc(S.km) + '"></div>' +
-    '<div class="field"><label for="inp-hor">Horómetro</label><input id="inp-hor" inputmode="decimal" placeholder="opcional" value="' + esc(S.horometro) + '"></div></div>';
-  document.getElementById('inp-km').addEventListener('input', function () { S.km = this.value.replace(/[^\d]/g, ''); this.value = S.km; guardarBorrador(); });
-  document.getElementById('inp-hor').addEventListener('input', function () { S.horometro = this.value; guardarBorrador(); });
+    '<div class="field"><label for="inp-hor">Horómetro</label><input id="inp-hor" inputmode="decimal" placeholder="opcional" value="' + esc(S.horometro) + '"></div></div>');
+  if (BARRERA) {
+    activarChofer();
+    pintarCargado();
+  } else {
+    document.getElementById('inp-km').addEventListener('input', function () { S.km = this.value.replace(/[^\d]/g, ''); this.value = S.km; guardarBorrador(); });
+    document.getElementById('inp-hor').addEventListener('input', function () { S.horometro = this.value; guardarBorrador(); });
+  }
   document.getElementById('obs-gral').value = S.obs || '';
 
   // Ítems por categoría (respetando el orden configurado)
@@ -323,10 +372,82 @@ function abrirChecklist(u) {
   }).join('');
 
   S.items.forEach(pintarItem);
+  document.getElementById('btn-save').disabled = false;   // por si viene de un guardado anterior
   actualizarProgreso();
   mostrarPaso('items');
   history.pushState({ paso: 'items' }, '');
 }
+
+// ── Barrera: movimiento, chofer (lista con filtro + alta) y camión cargado ──
+function camposBarrera() {
+  return '<div class="req" id="req-mov"><div class="lbl">Movimiento</div><div class="seg2" id="seg-mov">' +
+      (INIT.movimientos || ['Ingreso', 'Egreso']).map(function (m) {
+        return '<button type="button" class="' + (S.movimiento === m ? 'on' : '') + '" onclick="setMov(\'' + m + '\')">' + (m === 'Ingreso' ? '⬇ ' : '⬆ ') + m + '</button>';
+      }).join('') + '</div></div>' +
+    '<div class="field req" id="req-chofer"><label for="inp-chofer">Chofer</label><div class="ac">' +
+      '<input id="inp-chofer" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Escribí para buscar…" value="' + esc(S.chofer) + '">' +
+      '<div class="ac-list" id="ac-list"></div></div><div class="hint-ch" id="hint-chofer"></div></div>';
+}
+function setMov(m) {
+  S.movimiento = m;
+  document.querySelectorAll('#seg-mov button').forEach(function (b) { b.classList.toggle('on', b.textContent.indexOf(m) > -1); });
+  document.getElementById('req-mov').classList.remove('falta');
+  guardarBorrador();
+}
+function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+function nombreValido(t) { const p = String(t || '').trim().split(/\s+/).filter(function (x) { return x.length >= 2; }); return p.length >= 2; }
+function choferExacto(t) { const n = norm(t); return (INIT.choferes || []).filter(function (c) { return norm(c) === n; })[0]; }
+let acSel = -1;
+function activarChofer() {
+  const inp = document.getElementById('inp-chofer'), list = document.getElementById('ac-list');
+  const pintar = function () {
+    const q = norm(inp.value);
+    const lista = (INIT.choferes || []).filter(function (c) { return !q || norm(c).indexOf(q) > -1; }).slice(0, 30);
+    let html = lista.map(function (c, i) {
+      let t = esc(c);
+      if (q) { const k = norm(c).indexOf(q); if (k > -1) t = esc(c.slice(0, k)) + '<mark>' + esc(c.slice(k, k + q.length)) + '</mark>' + esc(c.slice(k + q.length)); }
+      return '<div class="ac-op' + (i === acSel ? ' sel' : '') + '" data-v="' + esc(c) + '">' + t + '</div>';
+    }).join('');
+    const escrito = inp.value.trim().replace(/\s+/g, ' ');
+    // "Agregar nuevo" solo si no coincide con nadie de la lista y tiene nombre y apellido
+    if (!lista.length && nombreValido(escrito)) html += '<div class="ac-op nuevo" data-v="' + esc(escrito) + '">➕ Agregar "' + esc(escrito) + '" como chofer nuevo</div>';
+    else if (!lista.length && escrito) html += '<div class="ac-op" style="color:var(--muted);cursor:default">No está en la lista. Escribí nombre y apellido para agregarlo.</div>';
+    list.innerHTML = html || '<div class="ac-op" style="color:var(--muted);cursor:default">Escribí el nombre del chofer</div>';
+    list.classList.add('show');
+  };
+  const elegir = function (v) { inp.value = v; S.chofer = v; list.classList.remove('show'); acSel = -1; hintChofer(); guardarBorrador(); };
+  inp.addEventListener('focus', function () { acSel = -1; pintar(); });
+  inp.addEventListener('input', function () { S.chofer = inp.value.trim().replace(/\s+/g, ' '); acSel = -1; pintar(); hintChofer(); guardarBorrador(); document.getElementById('req-chofer').classList.remove('falta'); });
+  inp.addEventListener('keydown', function (e) {
+    const ops = list.querySelectorAll('.ac-op[data-v]');
+    if (e.key === 'ArrowDown') { acSel = Math.min(acSel + 1, ops.length - 1); pintar(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { acSel = Math.max(acSel - 1, 0); pintar(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (acSel > -1 && ops[acSel]) elegir(ops[acSel].dataset.v); else if (ops.length === 1) elegir(ops[0].dataset.v); }
+    else if (e.key === 'Escape') list.classList.remove('show');
+  });
+  list.addEventListener('mousedown', function (e) { const o = e.target.closest('.ac-op[data-v]'); if (o) { e.preventDefault(); elegir(o.dataset.v); } });
+  inp.addEventListener('blur', function () {
+    setTimeout(function () { list.classList.remove('show'); }, 150);
+    const ex = choferExacto(inp.value);
+    if (ex) { inp.value = ex; S.chofer = ex; guardarBorrador(); }
+    hintChofer();
+  });
+  hintChofer();
+}
+function hintChofer() {
+  const h = document.getElementById('hint-chofer'); if (!h) return;
+  const v = (S.chofer || '').trim();
+  if (!v) { h.className = 'hint-ch'; h.textContent = (INIT.choferes || []).length + ' choferes en la lista'; return; }
+  if (choferExacto(v)) { h.className = 'hint-ch'; h.textContent = '✓ Chofer de la lista'; return; }
+  h.className = 'hint-ch nuevo'; h.textContent = !nombreValido(v) ? 'Elegí de la lista, o escribí nombre y apellido si es nuevo' : '➕ Chofer nuevo: se agrega a la lista al guardar';
+}
+function setCargado(v) { S.cargado = v; if (v === 'NO') S.cargado_obs = ''; pintarCargado(); document.getElementById('panel-cargado').classList.remove('falta'); guardarBorrador(); }
+function pintarCargado() {
+  document.querySelectorAll('#seg-cargado button').forEach(function (b) { b.classList.toggle('on', (b.classList.contains('si') && S.cargado === 'SI') || (b.classList.contains('no') && S.cargado === 'NO')); });
+  document.getElementById('cargado-obs-wrap').style.display = S.cargado === 'SI' ? '' : 'none';
+  document.getElementById('cargado-obs').value = S.cargado_obs || '';
+}
+document.getElementById('cargado-obs').addEventListener('input', function () { if (S) { S.cargado_obs = this.value; guardarBorrador(); } });
 
 function pintarItem(id) {
   const el = document.getElementById('it-' + id); if (!el) return;
@@ -377,7 +498,7 @@ function actualizarProgreso() {
     document.getElementById('cc-' + ci).textContent = n + '/' + its.length;
   });
   const btn = document.getElementById('btn-save');
-  btn.textContent = hechos < tot ? 'Faltan ' + (tot - hechos) + ' ítems' : 'Guardar checklist';
+  btn.textContent = hechos < tot ? 'Faltan ' + (tot - hechos) + ' ítems' : (BARRERA ? 'Guardar chequeo' : 'Guardar checklist');
 }
 
 document.getElementById('obs-gral').addEventListener('input', function () { if (S) { S.obs = this.value; guardarBorrador(); } });
@@ -393,6 +514,18 @@ async function guardar() {
     toast('Faltan ' + faltan.length + ' ítems por responder', 'fail');
     return;
   }
+  if (BARRERA) {
+    const pend = [];
+    if (!S.movimiento) pend.push(['req-mov', 'Indicá si es ingreso o egreso']);
+    if (!S.chofer || (!choferExacto(S.chofer) && !nombreValido(S.chofer))) pend.push(['req-chofer', 'Elegí el chofer de la lista o escribí nombre y apellido']);
+    if (!S.cargado) pend.push(['panel-cargado', 'Indicá si el camión está cargado']);
+    if (pend.length) {
+      pend.forEach(function (x) { document.getElementById(x[0]).classList.add('falta'); });
+      document.getElementById(pend[0][0]).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast(pend[0][1], 'fail');
+      return;
+    }
+  }
   const nokSinObs = S.items.filter(function (id) { return S.resp[id].estado === 'no_ok' && !String(S.resp[id].obs || '').trim(); }).length;
   if (nokSinObs && !confirmar(nokSinObs + ' ítem(s) NO OK sin observación. Una descripción ayuda al taller. ¿Guardar igual?')) return;
 
@@ -400,6 +533,7 @@ async function guardar() {
   const btn = document.getElementById('btn-save');
   btn.disabled = true; btn.textContent = 'Guardando…';
   const datos = {
+    tipo: TIPO, movimiento: S.movimiento, chofer: S.chofer, cargado: S.cargado, cargado_obs: S.cargado_obs,
     interno: S.interno, turno: S.turno, km: S.km, horometro: S.horometro, observaciones: S.obs,
     respuestas: S.items.map(function (id) { return { item_id: id, estado: S.resp[id].estado, obs: S.resp[id].obs || '' }; })
   };
@@ -407,6 +541,7 @@ async function guardar() {
     // Reintentar es seguro: el req_id evita que se guarde dos veces
     const r = await api('guardarChecklist', { req_id: S.req_id, datos: JSON.stringify(datos) }, { retry: true });
     const interno = S.interno;
+    if (BARRERA && r.chofer && !choferExacto(r.chofer)) { INIT.choferes.push(r.chofer); INIT.choferes.sort(function (a, b) { return a.localeCompare(b, 'es'); }); }
     borrarBorrador();
     S = null;
     mostrarResultado(interno, r);
@@ -428,6 +563,7 @@ const RES = {
 const TIPO_NOV = { nueva: 'Nueva', reiterada: 'Reiterada', reincidencia: 'Reincidencia', ya_reportada_hoy: 'Ya reportada hoy' };
 
 function mostrarResultado(interno, r) {
+  const t = document.getElementById('toast'); if (t) t.style.opacity = '0';
   const res = RES[r.resultado] || RES.apto;
   let nov = '';
   const det = r.novedades && r.novedades.detalle ? r.novedades.detalle : [];
@@ -441,9 +577,11 @@ function mostrarResultado(interno, r) {
   document.getElementById('paso-resultado').innerHTML =
     '<div class="panel res ' + esc(r.resultado) + '"><div class="res-icon">' + res.icon + '</div>' +
     '<div class="res-title">' + res.titulo + '</div>' +
-    '<div class="res-sub">Unidad ' + esc(interno) + (r.total ? ' · ' + r.total + ' ítems · ' + (r.no_ok || 0) + ' NO OK' : '') + (r.duplicado ? ' · ya estaba guardado' : '') + '</div></div>' +
+    '<div class="res-sub">Unidad ' + esc(interno) + (r.total ? ' · ' + r.total + ' ítems · ' + (r.no_ok || 0) + ' NO OK' : '') + (r.duplicado ? ' · ya estaba guardado' : '') + '</div>' +
+    (r.tipo === 'barrera' ? '<div class="res-sub">Chofer: <b style="color:var(--text)">' + esc(r.chofer) + '</b> · Camión cargado: <b style="color:' + (r.cargado === 'SI' ? 'var(--naranja)' : 'var(--success)') + '">' + (r.cargado === 'SI' ? 'SÍ' : 'NO') + '</b></div>' : '') +
+    '</div>' +
     nov +
-    '<div class="acts-col"><button class="btn btn-primary" onclick="otroChecklist()">Hacer otro checklist</button>' +
+    '<div class="acts-col"><button class="btn btn-primary" onclick="otroChecklist()">' + (BARRERA ? 'Hacer otro chequeo' : 'Hacer otro checklist') + '</button>' +
     '<a class="btn btn-sec" href="index.html">Ir al inicio</a></div>';
   mostrarPaso('resultado');
 }

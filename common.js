@@ -10,6 +10,7 @@ const AUTH_TTL = 12 * 60 * 60 * 1000; // 12 horas (igual que el backend)
 
 const ROL_LABEL = {
   auditor: 'Auditor',
+  chequeador: 'Chequeador',
   jefe_turno: 'Jefe de turno',
   jefe: 'Jefe',
   gerente: 'Gerente',
@@ -19,6 +20,7 @@ const ROL_LABEL = {
 
 // Quién puede qué (el backend valida lo mismo; esto es solo para mostrar/ocultar)
 const ROLES_CARGAN  = ['auditor', 'jefe_turno', 'jefe', 'gerente', 'admin'];
+const ROLES_BARRERA = ['chequeador', 'auditor', 'jefe_turno', 'jefe', 'gerente', 'admin'];
 const ROLES_CIERRAN = ['administrativo', 'jefe_turno', 'jefe', 'gerente', 'admin'];
 const ROLES_STATS   = ['jefe_turno', 'jefe', 'gerente', 'admin'];
 const ROLES_TODOS   = Object.keys(ROL_LABEL);

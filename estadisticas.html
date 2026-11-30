@@ -178,7 +178,7 @@ function render(d) {
     '<div style="display:flex;flex-direction:column;gap:14px">' +
     '<div class="tiles">' +
       tile(k.cumplimiento_promedio + '<small>%</small>', 'Cumplimiento diario promedio', 'Unidades controladas por día') +
-      tile(k.checklists, 'Checklists hechos', k.no_apto + ' con resultado no apto') +
+      tile(k.checklists, 'Controles hechos', (k.auditorias !== undefined ? k.auditorias + ' auditorías · ' + k.barrera + ' de barrera · ' : '') + k.no_apto + ' no aptos') +
       tile(k.novedades_abiertas, 'Novedades abiertas', k.novedades_creadas + ' nuevas · ' + k.novedades_resueltas + ' resueltas en el período') +
       tile(k.dias_promedio_resolucion === null ? '—' : k.dias_promedio_resolucion + '<small> d</small>', 'Tiempo medio de resolución', k.reincidencias + ' reincidencias en el período') +
     '</div>' +

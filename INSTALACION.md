@@ -1,16 +1,25 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión completa (si ya tenías la etapa 1 andando)
-1. **Backend:** en el editor de Apps Script, reemplazá todo `Code.gs` por el nuevo → Guardar →
-   *Implementar → Gestionar implementaciones → ✏️ → Versión: **Nueva versión** → Implementar*.
-   La URL **no cambia**: no hay que tocar `common.js`.
-2. **Frontend:** subí al repo todos los archivos del paquete (pisando los anteriores). No subas la carpeta `backend/`.
-3. En los celulares que ya tenían la app instalada, cerrala y volvela a abrir. Se actualiza sola.
+## ⚡ Actualizar a la versión 4 (chequeo de barrera + camiones cargados)
+Esta actualización **no borra ni mueve datos**: agrega hojas y columnas nuevas al final.
+
+1. **Apps Script:** reemplazá todo `Code.gs` por el nuevo y guardá.
+2. Ejecutá **`setup`**. Crea las hojas *Choferes*, *Contactos* y *Envios*, agrega las columnas nuevas y marca para la barrera los ítems de *Documentación y cabina*, *Luces y señalización* y *Carrocería*.
+3. Ejecutá **`instalarTriggers`**. Google va a pedir **permisos nuevos**: enviar mails, crear el Excel temporal y descargarlo. Aceptalos. Así queda programado el mail de las 8:00.
+4. *Configuración del proyecto* (⚙ en Apps Script) → **Zona horaria: (GMT-03:00) Buenos Aires**.
+5. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***. La URL no cambia.
+6. Subí al repo todos los archivos del paquete (no la carpeta `backend/`).
+7. En la app, *Configuración*:
+   - **Usuarios** → creá los chequeadores con el rol *Chequeador*.
+   - **Choferes** → cargalos, o dejá que se vayan agregando solos desde la barrera.
+   - **Correos** → agregá los contactos y tocá **✉ Enviar prueba** poniendo tu mail.
 
 ## Pantallas
 | Pantalla | Quién | Para qué |
 |---|---|---|
-| `checklist.html` | Auditor, jefes, gerente, admin | Control diario desde el celular/tablet. Guarda borrador si se corta la señal o se cierra la app. |
+| `checklist.html` | Auditor, jefes, gerente, admin | Auditoría completa desde el celular/tablet. Guarda borrador si se corta la señal o se cierra la app. |
+| `checklist.html?tipo=barrera` | Chequeador, auditor, jefes, gerente, admin | Chequeo de barrera: ingreso/egreso, chofer (lista con búsqueda, los nuevos se agregan solos), Documentación y cabina + Luces y señalización + Carrocería, y **camión cargado** SÍ/NO con comentario. Cuenta como control del día y sus NO OK abren novedades; "camión cargado" es solo informativo. |
+| `cargados.html` | Jefes, gerente, admin | Camiones cargados por período, por chofer y por unidad, con Excel. |
 | `dashboard.html` | Todos (y sin login) | **Listado** compacto (cada unidad en un renglón, se despliega con un toque) de toda la flota, ordenable por fallas críticas, gravedad o interno (mayor/menor), con la observación escrita del auditor en cada novedad. Con usuario que puede cerrar novedades aparece **✓ OK** en cada una, con confirmación. Sin login es solo lectura. Vista **Mosaico** y botón **📺 TV** (o `dashboard.html?tv=1`) para el televisor. Se actualiza sola cada 1 minuto. |
 | `novedades.html` | Todos ven · cierran: administrativo, jefes, gerente, admin | Seguimiento: en curso / resolver (con comentario) + historial + Excel. |
 | `estadisticas.html` | Jefes, gerente, admin | Cumplimiento diario, fallas más repetidas, unidades problemáticas, por familia y por persona. |
@@ -52,7 +61,8 @@
 ## Roles
 | Rol | Carga checklist | Cierra novedades | Estadísticas | Configuración |
 |---|:-:|:-:|:-:|:-:|
-| Auditor | ✅ | | | |
+| Chequeador | Solo barrera | | | |
+| Auditor | ✅ (y barrera) | | | |
 | Jefe de turno | ✅ | ✅ | ✅ | |
 | Jefe | ✅ | ✅ | ✅ | |
 | Gerente | ✅ | ✅ | ✅ | |
@@ -72,9 +82,18 @@ Cada usuario puede cambiar su contraseña desde el inicio ("Cambiar mi contrase�
 - Un checklist con el ítem en OK **no cierra** la novedad: solo deja registro ("visto OK"). La cierran los roles habilitados, con un comentario obligatorio.
 - Cada unidad tiene que controlarse **al menos una vez por día**. Si no, figura "sin control hoy".
 
+## Mail de camiones cargados
+- Todos los contactos activos reciben, a las 8:00 (puede llegar hasta 8:15):
+  - **diario**, todos los días, con el día anterior;
+  - **semanal**, los lunes, con la semana anterior de lunes a domingo;
+  - **mensual**, el día 1, con el mes anterior.
+- Solo incluye chequeos de barrera con *camión cargado = SÍ*. Trae tabla y Excel adjunto; el semanal y el mensual suman un resumen por chofer y por unidad. Si no hubo camiones cargados, sale igual con "sin registros".
+- En *Configuración → Correos* ves los últimos envíos y si el envío automático está activo.
+
 ## Ítems y modelos
 Columna `aplica_a` de la hoja **Items**:
 - Vacía → el ítem aplica a todas las unidades.
+- Columna `formularios`: `auditoria`, `barrera` o `ambos` (desde Configuración → Ítems → "Formulario").
 - Con valores → aplica solo a las familias o modelos listados, separados por coma. Por ejemplo: `CCT` o `CCL Derecho,CCL Izquierdo,Bilateral`.
 
 Lo más cómodo es editarlos desde **Configuración → Ítems**. Si editás Items o Unidades a mano en el Sheets, ejecutá `limpiarCache` (o esperá 10 minutos).
