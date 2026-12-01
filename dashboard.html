@@ -279,7 +279,7 @@ document.getElementById('ro-note').innerHTML = !session
   ? '🔒 Solo lectura. <a href="login.html">Ingresá con tu usuario</a> para cerrar novedades.'
   : (puedeCerrar ? '' : '🔒 Tu rol puede ver las novedades pero no cerrarlas.');
 
-const VERSION_REQUERIDA = 7;
+const VERSION_REQUERIDA = 8;
 let obsCache = {};   // id novedad -> { obs, reporto } (solo si el backend es viejo)
 
 async function cargar() {

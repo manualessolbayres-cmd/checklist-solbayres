@@ -1,6 +1,14 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 7 (camión no apto por criterio del auditor)
+## ⚡ Actualizar a la versión 8 (fechas y horarios bien ordenados)
+1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
+2. Ejecutá **`setup`**: además de lo de siempre, repara las fechas que Sheets guardó sin el cero adelante (ej.: "6:23" → "06:23"). En el registro de ejecución dice cuántas reparó.
+3. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
+4. Subí al repo todos los archivos del paquete (no la carpeta `backend/`).
+
+**Qué pasaba:** las hojas tienen formato texto solo en las filas que existían al correr `setup`. Cuando los controles superaban esas filas, Sheets tomaba las fechas nuevas como fecha automática y las guardaba sin el cero en la hora, entonces "6:23" quedaba ordenado arriba de "12:24". Ahora, antes de quedarse sin filas, el sistema agrega 1000 filas en formato texto, y al leer completa el cero que falte.
+
+## Actualizar a la versión 7 (camión no apto por criterio del auditor)
 No borra ni mueve datos: agrega la columna *no_apto_motivo* al final de *Checklists*.
 1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
 2. Ejecutá **`setup`**.
