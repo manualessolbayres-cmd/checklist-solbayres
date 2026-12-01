@@ -220,6 +220,7 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
       <option value="interno_desc">Interno: mayor a menor</option>
       <option value="interno_asc">Interno: menor a mayor</option>
       <option value="control">Días sin control: mayor a menor</option>
+      <option value="reciente">Último control: más reciente primero</option>
     </select>
     <button type="button" class="btn-mini" id="btn-exp" onclick="expandirTodo(true)">⊞ Desplegar<span class="l-long"> todo</span></button>
     <button type="button" class="btn-mini" id="btn-con" onclick="expandirTodo(false)">⊟ Contraer<span class="l-long"> todo</span></button>
@@ -375,6 +376,8 @@ function unidadesFiltradas() {
     if (orden === 'criticas') return (b.criticas - a.criticas) || (NIV[b.gravedad] - NIV[a.gravedad]) || (b.novedades.length - a.novedades.length) || (reps(b) - reps(a)) || (numInt(b) - numInt(a));
     if (orden === 'gravedad') return (NIV[b.gravedad] - NIV[a.gravedad]) || (b.novedades.length - a.novedades.length) || (reps(b) - reps(a)) || (numInt(b) - numInt(a));
     if (orden === 'control') return (dsc(b) - dsc(a)) || (numInt(b) - numInt(a));
+    // Fecha y hora del último control (texto yyyy-MM-dd HH:mm:ss: se compara tal cual); las nunca controladas al final
+    if (orden === 'reciente') return String(b.ult_fecha || '').localeCompare(String(a.ult_fecha || '')) || (numInt(b) - numInt(a));
     if (orden === 'interno_asc') return numInt(a) - numInt(b);
     return numInt(b) - numInt(a); // interno_desc
   });
