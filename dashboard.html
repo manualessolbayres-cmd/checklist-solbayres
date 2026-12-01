@@ -236,8 +236,7 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
       <option value="control">Días sin control: mayor a menor</option>
       <option value="reciente">Último control: más reciente primero</option>
     </select>
-    <button type="button" class="btn-mini" id="btn-exp" onclick="expandirTodo(true)">⊞ Desplegar<span class="l-long"> todo</span></button>
-    <button type="button" class="btn-mini" id="btn-con" onclick="expandirTodo(false)">⊟ Contraer<span class="l-long"> todo</span></button>
+    <button type="button" class="btn-mini" id="btn-exp" onclick="alternarTodo()">⊞ Desplegar<span class="l-long"> todo</span></button>
     <button type="button" class="btn-mini btn-limpiar" id="btn-limpiar" onclick="limpiarFiltros()">✕ Limpiar filtros</button>
     <div class="count" id="count"></div>
   </div>
@@ -518,9 +517,10 @@ function render() {
   tvf.classList.toggle('show', filtrado);
   tvf.innerHTML = filtrado ? '🔎 Filtro: ' + textoFiltros() + ' <span class="muted">· ' + lista.length + ' de ' + DATA.unidades.length + ' unidades</span>' : '';
   document.getElementById('lista').style.display = v === 'lista' ? '' : 'none';
-  document.getElementById('btn-exp').style.display = document.getElementById('btn-con').style.display = v === 'lista' ? '' : 'none';
+  document.getElementById('btn-exp').style.display = v === 'lista' ? '' : 'none';
   document.getElementById('grid').style.display = v === 'mosaico' ? '' : 'none';
   if (v === 'lista') renderLista(lista); else renderMosaico(lista);
+  actualizarBtnExp();
 }
 
 // ── Vista LISTADO: filas contraídas, se despliegan con un toque ──
@@ -573,7 +573,19 @@ function toggleUnidad(interno) {
   const abierto = !(el && el.classList.contains('open'));
   abiertos[interno] = abierto;   // false explícito: queda cerrada aunque haya filtro de novedad
   if (el) el.classList.toggle('open', abierto);
+  actualizarBtnExp();
 }
+// Un solo botón: si todas las unidades con detalle están desplegadas ofrece contraer; si no, desplegar
+function todoDesplegado() {
+  const rows = Array.from(document.querySelectorAll('#lista .u-row')).filter(function (r) { return r.querySelector('.u-body'); });
+  return rows.length > 0 && rows.every(function (r) { return r.classList.contains('open'); });
+}
+function actualizarBtnExp() {
+  const b = document.getElementById('btn-exp'), todo = todoDesplegado();
+  b.innerHTML = todo ? '⊟ Contraer<span class="l-long"> todo</span>' : '⊞ Desplegar<span class="l-long"> todo</span>';
+  b.title = todo ? 'Contraer todas las unidades' : 'Desplegar todas las unidades';
+}
+function alternarTodo() { expandirTodo(!todoDesplegado()); }
 function expandirTodo(on) {
   unidadesFiltradas().forEach(function (u) { abiertos[u.interno] = on; });
   render();
