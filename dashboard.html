@@ -278,7 +278,7 @@ document.getElementById('ro-note').innerHTML = !session
   ? '🔒 Solo lectura. <a href="login.html">Ingresá con tu usuario</a> para cerrar novedades.'
   : (puedeCerrar ? '' : '🔒 Tu rol puede ver las novedades pero no cerrarlas.');
 
-const VERSION_REQUERIDA = 6;
+const VERSION_REQUERIDA = 7;
 let obsCache = {};   // id novedad -> { obs, reporto } (solo si el backend es viejo)
 
 async function cargar() {
@@ -418,7 +418,7 @@ function novRow(u, n) {
       (n.estado === 'en_curso' ? '<span class="badge">En curso</span>' : '') +
     '</span>' + obs +
     '<span class="n-meta">' + esc(n.reporto || '') + (n.reporto ? ' · ' : '') + esc(fecha(n.ultimo_reporte)) + '</span>' +
-    (puedeCerrar ? '<button type="button" class="btn-ok" onclick="event.stopPropagation(); pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">✓ OK</button>' : '') +
+    (puedeCerrar ? '<button type="button" class="btn-ok" onclick="event.stopPropagation(); pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? '✓ Liberar' : '✓ OK') + '</button>' : '') +
   '</div>';
 }
 
@@ -491,30 +491,30 @@ function buscarNov(interno, id) {
 function pedirCierre(interno, id) {
   if (!puedeCerrar) return;
   const r = buscarNov(interno, id); if (!r.n) return;
-  cierre = { interno: interno, id: id };
+  cierre = { interno: interno, id: id, liberar: r.n.item_id === 'NOAPTO' };
   document.getElementById('conf-item').innerHTML = '<b>Unidad ' + esc(interno) + '</b><div>' + esc(r.n.item) +
     (r.n.critico ? ' <span class="badge critico">Crítico</span>' : '') + '</div>' +
     (r.n.ultima_obs ? '<div class="muted" style="font-style:italic">"' + esc(r.n.ultima_obs) + '"</div>' : '');
   document.getElementById('conf-com').value = '';
   document.getElementById('conf-err').classList.remove('show');
-  const btn = document.getElementById('conf-btn'); btn.disabled = false; btn.textContent = 'Sí, cerrar';
+  const btn = document.getElementById('conf-btn'); btn.disabled = false; btn.textContent = cierre.liberar ? 'Sí, liberar unidad' : 'Sí, cerrar';
   document.getElementById('conf').classList.add('show');
 }
 function cancelarCierre() { cierre = null; document.getElementById('conf').classList.remove('show'); }
 async function confirmarCierre() {
   if (!cierre) return;
   const btn = document.getElementById('conf-btn'), err = document.getElementById('conf-err');
-  const com = document.getElementById('conf-com').value.trim() || 'Verificado y cerrado desde el tablero';
+  const com = document.getElementById('conf-com').value.trim() || (cierre.liberar ? 'Unidad liberada desde el tablero' : 'Verificado y cerrado desde el tablero');
   btn.disabled = true; btn.textContent = 'Cerrando…';
   try {
     await api('actualizarNovedad', { id: cierre.id, estado: 'resuelta', comentario: com });
-    toast('Novedad cerrada · unidad ' + cierre.interno, 'ok');
+    toast((cierre.liberar ? 'Unidad liberada · ' : 'Novedad cerrada · unidad ') + cierre.interno, 'ok');
     cancelarCierre();
     await cargar();
     if (document.getElementById('drawer').classList.contains('show') && detalleAbierto) abrirDetalle(detalleAbierto);
   } catch (e) {
     err.textContent = e.message; err.classList.add('show');
-    btn.disabled = false; btn.textContent = 'Sí, cerrar';
+    btn.disabled = false; btn.textContent = cierre && cierre.liberar ? 'Sí, liberar unidad' : 'Sí, cerrar';
   }
 }
 
@@ -564,7 +564,7 @@ function novCard(u, n) {
     '</div>' +
     (n.ultima_obs ? '<div class="nc-obs">"' + esc(n.ultima_obs) + '"</div>' : '<div class="nc-obs vacia">Sin observación escrita</div>') +
     '<div class="nc-foot"><span class="nc-meta">Último reporte: <b>' + esc(n.reporto || '—') + '</b> · ' + esc(fecha(n.ultimo_reporte)) + '</span>' +
-      (puedeCerrar ? '<button type="button" class="btn-ok" onclick="pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">✓ OK · Cerrar</button>' : '') +
+      (puedeCerrar ? '<button type="button" class="btn-ok" onclick="pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? '✓ Liberar unidad' : '✓ OK · Cerrar') + '</button>' : '') +
     '</div>' +
   '</div>';
 }

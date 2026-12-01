@@ -140,7 +140,7 @@ function render() {
       '<div class="r-info">' + info + '</div>' +
       '<div class="r-tags">' +
         '<span class="badge' + (c.tipo === 'barrera' ? ' b-gold' : '') + '">' + (c.tipo === 'barrera' ? 'Barrera' : 'Auditoría') + '</span>' +
-        '<span class="badge ' + r[1] + '">' + r[0] + (c.cant_no_ok ? ' · ' + c.cant_no_ok + ' NO OK' : '') + '</span>' +
+        '<span class="badge ' + r[1] + '">' + r[0] + (c.no_apto_criterio ? ' · criterio' : '') + (c.cant_no_ok ? ' · ' + c.cant_no_ok + ' NO OK' : '') + '</span>' +
         (c.tipo === 'barrera' && c.cargado === 'SI' ? '<span class="badge b-naranja">Cargado</span>' : '') +
         (c.ediciones ? '<span class="badge" title="Corregido">✏️ ' + c.ediciones + '</span>' : '') +
       '</div>' +
@@ -169,6 +169,7 @@ async function abrir(id) {
             '<div class="info"><div class="k">Camión cargado</div><div class="v">' + (c.cargado === 'SI' ? '<span style="color:var(--naranja)">SÍ</span>' + (c.cargado_obs ? ' — <i>' + esc(c.cargado_obs) + '</i>' : '') : 'NO') + '</div></div>'
           : '<div class="info"><div class="k">Km</div><div class="v">' + esc(c.km || '—') + '</div></div><div class="info"><div class="k">Horómetro</div><div class="v">' + esc(c.horometro || '—') + '</div></div>') +
       '</div>' +
+      (c.no_apto_motivo ? '<div class="info" style="border:1px solid rgba(248,81,73,.45)"><div class="k" style="color:var(--danger)">⛔ No apta por criterio del auditor</div><div class="v" style="font-weight:500">' + esc(c.no_apto_motivo) + '</div></div>' : '') +
       (c.observaciones ? '<div class="info"><div class="k">Observaciones generales</div><div class="v" style="font-weight:500">' + esc(c.observaciones) + '</div></div>' : '') +
       '<div class="sec">NO OK y N/A</div>' +
       (d.respuestas.length ? '<div class="resp">' + d.respuestas.map(function (x) {

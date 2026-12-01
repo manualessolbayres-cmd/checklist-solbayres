@@ -97,6 +97,16 @@ body.ac-abierta .progress { position: static; }
 .hint-ch { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .hint-ch.nuevo { color: var(--gold); }
 .cargado-panel { border-color: rgba(240,136,62,.4); }
+/* Camión no apto (criterio del auditor) */
+.noapto-panel { border-color: rgba(248,81,73,.35); }
+.noapto-panel.on { border-color: var(--danger); background: rgba(248,81,73,.07); }
+.btn-noapto { width: 100%; padding: 14px; border-radius: 10px; border: 2px solid rgba(248,81,73,.6); background: transparent; color: var(--danger);
+  font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.btn-noapto.on { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-noapto small { display: block; font-family: 'Barlow', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: .04em; text-transform: none; opacity: .85; margin-top: 2px; }
+.btn-noapto:disabled { opacity: 1; cursor: default; }
+.noapto-auto { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 10px; background: rgba(248,81,73,.1); border: 1px solid rgba(248,81,73,.45); color: #ffb3ad; font-size: 14px; }
+.noapto-auto b { color: var(--danger); }
 
 .edit-banner { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(232,160,32,.5); background: rgba(232,160,32,.1); font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .edit-banner b { color: var(--gold); }
@@ -169,6 +179,16 @@ body.ac-abierta .progress { position: static; }
         <textarea id="cargado-obs" rows="2" maxlength="300" placeholder="Ej.: vuelve con residuos, no descargó en planta…"></textarea>
       </div>
       <div class="hint-ch">Es solo informativo: no abre novedades ni cambia el estado de la unidad.</div>
+    </div>
+    <div class="panel extra noapto-panel" id="panel-noapto" style="display:none">
+      <div class="cat-name">Camión no apto</div>
+      <div class="noapto-auto" id="noapto-auto" style="display:none">⛔ <div>Ya queda <b>NO APTA</b> por un ítem crítico en NO OK.</div></div>
+      <button type="button" class="btn-noapto" id="btn-noapto" onclick="toggleNoApto()">⛔ Declarar camión no apto</button>
+      <div class="field req" id="noapto-motivo-wrap" style="display:none">
+        <label for="noapto-motivo">¿Por qué queda no apta? (obligatorio)</label>
+        <textarea id="noapto-motivo" rows="2" maxlength="300" placeholder="Ej.: varias luces quemadas, no puede salir de noche"></textarea>
+      </div>
+      <div class="hint-ch" id="noapto-hint">Usalo si por tu criterio la unidad no puede salir, aunque ningún ítem crítico esté en NO OK. Abre una novedad roja que queda hasta que jefatura o un administrativo libere la unidad.</div>
     </div>
     <div class="panel final">
       <div class="field req" id="motivo-wrap" style="display:none">
@@ -244,7 +264,8 @@ async function abrirCorreccion() {
   document.querySelector('.topbar .nav-back').textContent = '←';
   S = { interno: c.interno, usuario: session.id, turno: c.turno, km: c.km || '', horometro: c.horometro || '', obs: c.observaciones || '',
         movimiento: c.movimiento || '', chofer: c.chofer || '', cargado: c.cargado || '', cargado_obs: c.cargado_obs || '', resp: {} };
-  Object.keys(d.detalle).forEach(function (id) { S.resp[id] = { estado: d.detalle[id].estado, obs: d.detalle[id].obs || '' }; });
+  Object.keys(d.detalle).forEach(function (id) { if (id !== 'NOAPTO') S.resp[id] = { estado: d.detalle[id].estado, obs: d.detalle[id].obs || '' }; });
+  S.noApto = !!c.no_apto_motivo; S.noAptoMotivo = c.no_apto_motivo || '';
   turnoSel = c.turno;
   document.getElementById('cargando').classList.add('hidden');
   renderTurnos(c.turno);
@@ -391,7 +412,7 @@ function elegirUnidad(interno) {
     if (!confirmar('Tenés un checklist sin terminar de la unidad ' + b.interno + '. Si empezás otro, se descarta. ¿Seguir?')) return;
   }
   if (b && b.interno === interno) S = b;
-  else S = { interno: interno, usuario: session.id, req_id: nuevoReqId(), turno: turnoSel, km: '', horometro: '', obs: '', resp: {}, ts: Date.now(),
+  else S = { interno: interno, usuario: session.id, req_id: nuevoReqId(), turno: turnoSel, km: '', horometro: '', obs: '', resp: {}, ts: Date.now(), noApto: false, noAptoMotivo: '',
              movimiento: '', chofer: '', cargado: '', cargado_obs: '' };
   if (TURNO_FIJO) S.turno = TURNO_FIJO;
   guardarBorrador();
@@ -455,6 +476,8 @@ function abrirChecklist(u) {
   }).join('');
 
   S.items.forEach(pintarItem);
+  document.getElementById('panel-noapto').style.display = BARRERA ? 'none' : '';
+  document.getElementById('noapto-motivo').value = S.noAptoMotivo || '';
   document.getElementById('btn-save').disabled = false;   // por si viene de un guardado anterior
   actualizarProgreso();
   mostrarPaso('items');
@@ -581,9 +604,41 @@ function actualizarProgreso() {
     let n = 0; its.forEach(function (el) { if (S.resp[el.id.slice(3)]) n++; });
     document.getElementById('cc-' + ci).textContent = n + '/' + its.length;
   });
+  pintarNoApto();
   const btn = document.getElementById('btn-save');
   btn.textContent = hechos < tot ? 'Faltan ' + (tot - hechos) + ' ítems' : (EDITAR ? 'Guardar corrección' : BARRERA ? 'Guardar chequeo' : 'Guardar checklist');
 }
+
+// ── Camión no apto por criterio (solo auditoría): solo declara, nunca libera un crítico ──
+function hayCriticoNoOk() {
+  return S.items.some(function (id) {
+    if (!S.resp[id] || S.resp[id].estado !== 'no_ok') return false;
+    const it = INIT.items.filter(function (i) { return i.id === id; })[0];
+    return !!(it && it.critico);
+  });
+}
+function pintarNoApto() {
+  if (BARRERA || !S) return;
+  const auto = hayCriticoNoOk(), on = !!S.noApto && !auto;
+  document.getElementById('panel-noapto').classList.toggle('on', auto || on);
+  document.getElementById('noapto-auto').style.display = auto ? '' : 'none';
+  const b = document.getElementById('btn-noapto');
+  b.style.display = auto ? 'none' : '';
+  b.classList.toggle('on', on);
+  b.innerHTML = on ? '⛔ Camión no apto<small>tocá para quitar</small>' : '⛔ Declarar camión no apto';
+  document.getElementById('noapto-motivo-wrap').style.display = on ? '' : 'none';
+  document.getElementById('noapto-hint').style.display = auto ? 'none' : '';
+}
+function toggleNoApto() {
+  S.noApto = !S.noApto;
+  pintarNoApto();
+  guardarBorrador();
+  if (S.noApto) { const m = document.getElementById('noapto-motivo'); if (!m.value) m.focus(); }
+}
+document.getElementById('noapto-motivo').addEventListener('input', function () {
+  document.getElementById('noapto-motivo-wrap').classList.remove('falta');
+  if (S) { S.noAptoMotivo = this.value; guardarBorrador(); }
+});
 
 document.getElementById('motivo').addEventListener('input', function () { document.getElementById('motivo-wrap').classList.remove('falta'); });
 document.getElementById('obs-gral').addEventListener('input', function () { if (S) { S.obs = this.value; guardarBorrador(); } });
@@ -611,6 +666,14 @@ async function guardar() {
       return;
     }
   }
+  const noAptoManual = !BARRERA && !!S.noApto && !hayCriticoNoOk();
+  if (noAptoManual && String(S.noAptoMotivo || '').trim().length < 5) {
+    document.getElementById('noapto-motivo-wrap').classList.add('falta');
+    document.getElementById('noapto-motivo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById('noapto-motivo').focus();
+    toast('Escribí por qué la unidad queda no apta', 'fail');
+    return;
+  }
   const nokSinObs = S.items.filter(function (id) { return S.resp[id].estado === 'no_ok' && !String(S.resp[id].obs || '').trim(); }).length;
   if (nokSinObs && !confirmar(nokSinObs + ' ítem(s) NO OK sin observación. Una descripción ayuda al taller. ¿Guardar igual?')) return;
 
@@ -630,6 +693,7 @@ async function guardar() {
   const datos = {
     tipo: TIPO, movimiento: S.movimiento, chofer: S.chofer, cargado: S.cargado, cargado_obs: S.cargado_obs,
     interno: S.interno, turno: S.turno, km: S.km, horometro: S.horometro, observaciones: S.obs,
+    no_apto: noAptoManual, no_apto_motivo: noAptoManual ? String(S.noAptoMotivo || '').trim() : '',
     respuestas: S.items.map(function (id) { return { item_id: id, estado: S.resp[id].estado, obs: S.resp[id].obs || '' }; })
   };
   try {
@@ -678,6 +742,7 @@ function mostrarResultado(interno, r) {
     '<div class="panel res ' + esc(r.resultado) + '"><div class="res-icon">' + res.icon + '</div>' +
     '<div class="res-title">' + res.titulo + '</div>' +
     '<div class="res-sub">Unidad ' + esc(interno) + (r.total ? ' · ' + r.total + ' ítems · ' + (r.no_ok || 0) + ' NO OK' : '') + (r.duplicado ? ' · ya estaba guardado' : '') + '</div>' +
+    (r.no_apto_criterio ? '<div class="res-sub">Declarada <b style="color:var(--danger)">no apta por criterio del auditor</b>: queda en rojo hasta que la liberen.</div>' : '') +
     (r.tipo === 'barrera' ? '<div class="res-sub">Chofer: <b style="color:var(--text)">' + esc(r.chofer) + '</b> · Camión cargado: <b style="color:' + (r.cargado === 'SI' ? 'var(--naranja)' : 'var(--success)') + '">' + (r.cargado === 'SI' ? 'SÍ' : 'NO') + '</b></div>' : '') +
     '</div>' +
     nov +

@@ -1,6 +1,22 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 6 (turno fijo por perfil)
+## ⚡ Actualizar a la versión 7 (camión no apto por criterio del auditor)
+No borra ni mueve datos: agrega la columna *no_apto_motivo* al final de *Checklists*.
+1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
+2. Ejecutá **`setup`**.
+3. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
+4. Subí al repo todos los archivos del paquete (no la carpeta `backend/`).
+
+### Cómo funciona "Camión no apto"
+- **Dónde:** al final de *Hacer checklist* (auditoría completa), antes de guardar. No aparece en el chequeo de barrera.
+- **Quién:** quienes hacen la auditoría completa: auditor, jefe de turno, jefe, gerente y admin.
+- **Solo declara, nunca libera:** marca no apta una unidad que por los ítems daba apta o apta con observaciones. Si hay un crítico en NO OK, la unidad ya es no apta y el botón se reemplaza por ese aviso.
+- **Motivo obligatorio.**
+- **Novedad roja hasta que la liberen:** abre la novedad *Unidad no apta (criterio del auditor)*, crítica y roja. Queda abierta aunque los controles siguientes salgan bien, hasta que jefatura o un administrativo la cierre. En la pantalla de flota el botón dice *✓ Liberar unidad*. Si se vuelve a declarar otro día suma un reporte; si vuelve dentro de los 30 días de liberada, es reincidencia.
+- **Correcciones:** se puede declarar, quitar o cambiar el motivo al corregir el control. Si se quita y nadie más la había declarado, la novedad se anula.
+- **Estadísticas:** cuenta dentro de las no aptas, y aparte cuántas fueron por criterio.
+
+## Actualizar a la versión 6 (turno fijo por perfil)
 No cambia hojas ni columnas: no hace falta correr `setup`.
 1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
 2. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
