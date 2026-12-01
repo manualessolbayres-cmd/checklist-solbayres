@@ -103,6 +103,18 @@ body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); ga
 body.tv .tile { padding: 7px 8px 6px 12px; gap: 2px; border-radius: 8px; }
 body.tv .tile-num { font-size: 24px; }
 body.tv .tile-fam, body.tv .tile-item { display: none; }
+body.tv.f-nov .tile-item { display: block; font-size: 11px; }
+/* Filtros de novedad y persona */
+#f-nov { min-width: 190px; }
+#f-persona { max-width: 220px; }
+.btn-limpiar { display: none; }
+.btn-limpiar.show { display: inline-flex; }
+mark.hl { background: rgba(232,160,32,.28); color: inherit; border-radius: 3px; padding: 0 1px; }
+.f-oculta { font-size: 12px; color: var(--muted); padding: 6px 14px 8px 40px; }
+.tv-filtro { display: none; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(232,160,32,.45);
+  background: rgba(232,160,32,.08); font-size: 14px; color: #e6edf3; }
+.tv-filtro b { color: var(--gold); }
+body.tv .tv-filtro.show { display: flex; }
 body.tv .tile-ctrl { font-size: 12px; }
 body.tv .tile-nov { min-width: 22px; height: 22px; font-size: 13px; }
 body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
@@ -213,7 +225,9 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
       <button type="button" data-v="mosaico">▦ Mosaico</button>
     </div>
     <input type="search" id="f-buscar" placeholder="Buscar interno…" inputmode="numeric">
+    <input type="search" id="f-nov" placeholder="Buscar novedad… (luz, paragolpes)">
     <select id="f-familia"><option value="">Todas las familias</option></select>
+    <select id="f-persona"><option value="">Controló: todos</option></select>
     <select id="f-orden">
       <option value="criticas">Fallas críticas: mayor a menor</option>
       <option value="gravedad">Gravedad: mayor a menor</option>
@@ -224,8 +238,10 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
     </select>
     <button type="button" class="btn-mini" id="btn-exp" onclick="expandirTodo(true)">⊞ Desplegar<span class="l-long"> todo</span></button>
     <button type="button" class="btn-mini" id="btn-con" onclick="expandirTodo(false)">⊟ Contraer<span class="l-long"> todo</span></button>
+    <button type="button" class="btn-mini btn-limpiar" id="btn-limpiar" onclick="limpiarFiltros()">✕ Limpiar filtros</button>
     <div class="count" id="count"></div>
   </div>
+  <div class="tv-filtro" id="tv-filtro"></div>
   <div class="warn-back" id="warn-back" style="display:none"></div>
   <div class="ro-note" id="ro-note"></div>
 
@@ -273,6 +289,17 @@ let filtroEstado = '';   // '', 'roja', 'naranja', 'amarilla', 'verde', 'sin_con
 let vista = 'lista';
 try { vista = localStorage.getItem('ck_vista') || 'lista'; } catch (e) {}
 try { const o = localStorage.getItem('ck_orden'); if (o) document.getElementById('f-orden').value = o; } catch (e) {}
+// Filtros recordados en este equipo (también rigen en modo TV). La URL puede fijarlos: ?tv=1&nov=luces&persona=Juan%20Pérez
+const FILTROS_GUARDADOS = { 'f-buscar': 'ck_f_buscar', 'f-nov': 'ck_f_nov', 'f-familia': 'ck_f_familia', 'f-persona': 'ck_f_persona' };
+const filtroInicial = {};
+Object.keys(FILTROS_GUARDADOS).forEach(function (id) {
+  let v = '';
+  try { v = localStorage.getItem(FILTROS_GUARDADOS[id]) || ''; } catch (e) {}
+  const url = { 'f-nov': 'nov', 'f-persona': 'persona', 'f-familia': 'familia', 'f-buscar': 'interno' }[id];
+  if (params.has(url)) v = params.get(url) || '';
+  filtroInicial[id] = v;
+  if (document.getElementById(id).tagName === 'INPUT') document.getElementById(id).value = v;
+});
 
 // Nota de permisos
 document.getElementById('ro-note').innerHTML = !session
@@ -329,9 +356,89 @@ async function normalizar() {
 }
 
 function llenarFamilias() {
-  const sel = document.getElementById('f-familia'), actual = sel.value;
+  llenarPersonas();
+  const sel = document.getElementById('f-familia'), actual = sel.value || filtroInicial['f-familia'] || '';
+  filtroInicial['f-familia'] = '';
   const fams = Array.from(new Set(DATA.unidades.map(function (u) { return u.familia; }))).sort();
+  if (actual && fams.indexOf(actual) === -1) fams.push(actual);
   sel.innerHTML = '<option value="">Todas las familias</option>' + fams.map(function (f) { return '<option' + (f === actual ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('');
+}
+// Personas que hicieron el último control de alguna unidad
+function llenarPersonas() {
+  const sel = document.getElementById('f-persona'), actual = sel.value || filtroInicial['f-persona'] || '';
+  filtroInicial['f-persona'] = '';
+  const ps = Array.from(new Set(DATA.unidades.map(function (u) { return u.ult_usuario; }).filter(Boolean)))
+    .sort(function (a, b) { return a.localeCompare(b, 'es'); });
+  if (actual && ps.indexOf(actual) === -1) ps.push(actual);   // se mantiene aunque hoy no figure
+  sel.innerHTML = '<option value="">Controló: todos</option>' + ps.map(function (x) { return '<option value="' + esc(x) + '"' + (x === actual ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+}
+
+// ── Filtro por novedad: sin mayúsculas ni tildes, singular/plural, cualquiera de las palabras ──
+function normTxt(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function variantes(w) {
+  const v = [w];
+  if (/z$/.test(w)) v.push(w.slice(0, -1) + 'ces');                       // luz → luces
+  if (/ces$/.test(w) && w.length > 4) v.push(w.slice(0, -3) + 'z');       // luces → luz
+  if (/es$/.test(w) && w.length > 4) v.push(w.slice(0, -2));              // motores → motor
+  if (/s$/.test(w) && w.length > 3) v.push(w.slice(0, -1));               // paragolpes → paragolpe
+  return v;
+}
+function terminosNov() {
+  const q = normTxt(document.getElementById('f-nov').value).trim();
+  if (!q) return null;
+  const ws = q.split(/[\s,;]+/).filter(function (w) { return w.length >= 2; });
+  if (!ws.length) return null;
+  const all = [];
+  ws.forEach(function (w) { variantes(w).forEach(function (x) { if (all.indexOf(x) === -1) all.push(x); }); });
+  return all;
+}
+function novCoincide(n, terms) {
+  const t = normTxt([n.item, n.categoria, n.ultima_obs].join(' · '));
+  return terms.some(function (w) { return t.indexOf(w) > -1; });
+}
+// Resalta lo que coincide (la normalización conserva la posición de cada letra)
+function hl(texto, terms) {
+  const s = String(texto || '');
+  if (!terms || !s) return esc(s);
+  const n = normTxt(s), r = [];
+  terms.forEach(function (w) { let i = n.indexOf(w); while (i > -1) { r.push([i, i + w.length]); i = n.indexOf(w, i + 1); } });
+  if (!r.length || n.length !== s.length) return esc(s);
+  r.sort(function (a, b) { return a[0] - b[0]; });
+  const m = [];
+  r.forEach(function (x) { const l = m[m.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else m.push(x.slice()); });
+  let out = '', p = 0;
+  m.forEach(function (x) { out += esc(s.slice(p, x[0])) + '<mark class="hl">' + esc(s.slice(x[0], x[1])) + '</mark>'; p = x[1]; });
+  return out + esc(s.slice(p));
+}
+let TERMS = null;   // términos del filtro de novedad vigentes en este render
+function novsVisibles(u) { return u._novs || u.novedades; }
+function notaOcultas(u) {
+  const ocultas = u.novedades.length - novsVisibles(u).length;
+  return ocultas > 0 ? '<div class="f-oculta">+ ' + ocultas + (ocultas === 1 ? ' novedad más, oculta' : ' novedades más, ocultas') + ' por el filtro de novedad</div>' : '';
+}
+function hayFiltros() {
+  return !!(document.getElementById('f-buscar').value.trim() || document.getElementById('f-nov').value.trim() ||
+            document.getElementById('f-familia').value || document.getElementById('f-persona').value || filtroEstado);
+}
+function guardarFiltros() {
+  Object.keys(FILTROS_GUARDADOS).forEach(function (id) { try { localStorage.setItem(FILTROS_GUARDADOS[id], document.getElementById(id).value); } catch (e) {} });
+}
+function limpiarFiltros() {
+  ['f-buscar', 'f-nov', 'f-familia', 'f-persona'].forEach(function (id) { document.getElementById(id).value = ''; });
+  filtroEstado = '';
+  guardarFiltros();
+  render();
+}
+function textoFiltros() {
+  const partes = [];
+  const nov = document.getElementById('f-nov').value.trim(), per = document.getElementById('f-persona').value;
+  const fam = document.getElementById('f-familia').value, q = document.getElementById('f-buscar').value.trim();
+  if (nov) partes.push('novedad <b>«' + esc(nov) + '»</b>');
+  if (per) partes.push('controló <b>' + esc(per) + '</b>');
+  if (fam) partes.push('familia <b>' + esc(fam) + '</b>');
+  if (q) partes.push('interno <b>' + esc(q) + '</b>');
+  if (filtroEstado) partes.push('<b>' + esc({ roja: 'rojas', naranja: 'naranjas', amarilla: 'amarillas', verde: 'sin novedades', sin_control: 'sin control hoy' }[filtroEstado] || filtroEstado) + '</b>');
+  return partes.join(' · ');
 }
 
 function renderKpis() {
@@ -363,9 +470,14 @@ function unidadesFiltradas() {
   const q = document.getElementById('f-buscar').value.trim().toLowerCase();
   const fam = document.getElementById('f-familia').value;
   const orden = document.body.classList.contains('tv') ? 'criticas' : document.getElementById('f-orden').value;
+  const per = document.getElementById('f-persona').value;
+  TERMS = terminosNov();
+  DATA.unidades.forEach(function (u) { u._novs = TERMS ? u.novedades.filter(function (n) { return novCoincide(n, TERMS); }) : null; });
   const lista = DATA.unidades.filter(function (u) {
     if (q && (u.interno + ' ' + u.dominio).toLowerCase().indexOf(q) === -1) return false;
     if (fam && u.familia !== fam) return false;
+    if (per && u.ult_usuario !== per) return false;
+    if (TERMS && !u._novs.length) return false;
     if (filtroEstado === 'sin_control') return !u.controlada_hoy;
     if (filtroEstado) return u.gravedad === filtroEstado;
     return true;
@@ -399,6 +511,12 @@ function render() {
   document.querySelectorAll('#vista button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
   const lista = unidadesFiltradas();
   document.getElementById('count').textContent = lista.length + ' de ' + DATA.unidades.length + ' unidades';
+  const filtrado = hayFiltros();
+  document.getElementById('btn-limpiar').classList.toggle('show', filtrado);
+  document.body.classList.toggle('f-nov', !!TERMS);
+  const tvf = document.getElementById('tv-filtro');
+  tvf.classList.toggle('show', filtrado);
+  tvf.innerHTML = filtrado ? '🔎 Filtro: ' + textoFiltros() + ' <span class="muted">· ' + lista.length + ' de ' + DATA.unidades.length + ' unidades</span>' : '';
   document.getElementById('lista').style.display = v === 'lista' ? '' : 'none';
   document.getElementById('btn-exp').style.display = document.getElementById('btn-con').style.display = v === 'lista' ? '' : 'none';
   document.getElementById('grid').style.display = v === 'mosaico' ? '' : 'none';
@@ -410,10 +528,10 @@ const abiertos = {};   // interno -> true (se mantiene entre actualizaciones)
 
 function novRow(u, n) {
   const obs = n.ultima_obs
-    ? '<span class="n-obs">"' + esc(n.ultima_obs) + '"</span>'
+    ? '<span class="n-obs">"' + hl(n.ultima_obs, TERMS) + '"</span>'
     : '<span class="n-obs vacia">sin observación escrita</span>';
   return '<div class="n-row"><span class="dot g-' + n.gravedad + '"></span>' +
-    '<span class="n-item">' + esc(n.item) + '</span>' +
+    '<span class="n-item">' + hl(n.item, TERMS) + '</span>' +
     '<span class="n-tags">' +
       (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
       '<span class="badge b-' + n.gravedad + '">' + n.reportes + (n.reportes === 1 ? ' rep.' : ' rep.') + '</span>' +
@@ -431,7 +549,8 @@ function renderLista(lista) {
   el.innerHTML = lista.map(function (u) {
     const c = ctrlTxt(u);
     const tieneDetalle = u.novedades.length || u.ult_obs;
-    return '<div class="u-row ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + (abiertos[u.interno] && tieneDetalle ? ' open' : '') + '" id="u-' + esc(u.interno) + '">' +
+    const abierto = (abiertos[u.interno] || (TERMS && abiertos[u.interno] !== false)) && tieneDetalle;   // con filtro de novedad se despliegan solas
+    return '<div class="u-row ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + (abierto ? ' open' : '') + '" id="u-' + esc(u.interno) + '">' +
       '<div class="u-head' + (tieneDetalle ? ' click' : '') + '"' + (tieneDetalle ? ' onclick="toggleUnidad(\'' + esc(u.interno) + '\')"' : '') + '>' +
         '<span class="chev">' + (tieneDetalle ? '▶' : '') + '</span>' +
         '<span class="u-num">' + esc(u.interno) + '</span>' +
@@ -442,7 +561,7 @@ function renderLista(lista) {
           '<span class="pill abiertas' + (u.novedades.length ? '' : ' cero') + '" title="Novedades abiertas"><b>' + u.novedades.length + '</b><span class="l-long">abiertas</span><span class="l-short">abiert.</span></span>' +
         '</span></div>' +
       (tieneDetalle ? '<div class="u-body">' +
-        u.novedades.map(function (n) { return novRow(u, n); }).join('') +
+        novsVisibles(u).map(function (n) { return novRow(u, n); }).join('') + notaOcultas(u) +
         (u.ult_obs ? '<div class="u-gral">📝 Obs. general del último control: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
       '</div>' : '') +
     '</div>';
@@ -450,12 +569,13 @@ function renderLista(lista) {
 }
 
 function toggleUnidad(interno) {
-  abiertos[interno] = !abiertos[interno];
   const el = document.getElementById('u-' + interno);
-  if (el) el.classList.toggle('open', !!abiertos[interno]);
+  const abierto = !(el && el.classList.contains('open'));
+  abiertos[interno] = abierto;   // false explícito: queda cerrada aunque haya filtro de novedad
+  if (el) el.classList.toggle('open', abierto);
 }
 function expandirTodo(on) {
-  unidadesFiltradas().forEach(function (u) { if (on) abiertos[u.interno] = true; else delete abiertos[u.interno]; });
+  unidadesFiltradas().forEach(function (u) { abiertos[u.interno] = on; });
   render();
 }
 
@@ -468,15 +588,20 @@ function renderMosaico(lista) {
     if (u.controlada_hoy) ctrl = '<div class="tile-ctrl ok">✓ ' + esc(hora(u.ult_fecha)) + '</div>';
     else if (u.dias_sin_control === null) ctrl = '<div class="tile-ctrl no">⚫ Nunca</div>';
     else ctrl = '<div class="tile-ctrl no">⚫ ' + (u.dias_sin_control === 1 ? 'Ayer' : 'Hace ' + u.dias_sin_control + ' d') + '</div>';
-    const peor = u.novedades[0];
+    const peor = novsVisibles(u)[0];
     return '<button type="button" class="tile ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + '" onclick="abrirDetalle(\'' + esc(u.interno) + '\')">' +
       '<div class="tile-top"><div class="tile-num">' + esc(u.interno) + '</div>' + (u.novedades.length ? '<div class="tile-nov">' + u.novedades.length + '</div>' : '') + '</div>' +
       '<div class="tile-fam">' + esc(u.familia) + '</div>' + ctrl +
-      (peor ? '<div class="tile-item">' + esc(peor.item) + '</div>' : '') + '</button>';
+      (peor ? '<div class="tile-item">' + hl(peor.item, TERMS) + '</div>' : '') + '</button>';
   }).join('');
 }
 
-['f-buscar', 'f-familia'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
+['f-buscar', 'f-nov', 'f-familia', 'f-persona'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', function () {
+    if (id === 'f-nov') Object.keys(abiertos).forEach(function (k) { delete abiertos[k]; });   // nueva búsqueda: vuelven a desplegarse las que coinciden
+    guardarFiltros(); render();
+  });
+});
 document.getElementById('f-orden').addEventListener('input', function () { try { localStorage.setItem('ck_orden', this.value); } catch (e) {} render(); });
 document.getElementById('vista').addEventListener('click', function (e) {
   const b = e.target.closest('button'); if (!b) return;
@@ -539,8 +664,8 @@ function abrirDetalle(interno) {
         '<div class="info"><div class="k">Hoy</div><div class="v" style="color:' + (u.controlada_hoy ? 'var(--success)' : '#8b98ab') + '">' + (u.controlada_hoy ? '✓ Controlada' : 'Sin control') + '</div></div>' +
       '</div>' +
       (u.ult_obs ? '<div class="u-gral" style="padding:0;border:none">📝 Obs. general: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
-      '<div class="sec-title">Novedades abiertas (' + u.novedades.length + ')</div>' +
-      (u.novedades.length ? '<div class="nc-list">' + u.novedades.map(function (n) { return novCard(u, n); }).join('') + '</div>' : '<div class="empty" style="padding:20px">✅ Sin novedades abiertas</div>') +
+      '<div class="sec-title">Novedades abiertas (' + (TERMS && u._novs ? u._novs.length + ' de ' : '') + u.novedades.length + ')</div>' +
+      (novsVisibles(u).length ? '<div class="nc-list">' + novsVisibles(u).map(function (n) { return novCard(u, n); }).join('') + '</div>' + notaOcultas(u).replace('f-oculta"', 'f-oculta" style="padding:4px 0"') : '<div class="empty" style="padding:20px">✅ Sin novedades abiertas</div>') +
     '</div>';
   document.getElementById('drawer').classList.add('show');
   document.getElementById('drawer-bg').classList.add('show');
@@ -556,7 +681,7 @@ function novCard(u, n) {
   const dTxt = d === null ? '' : d === 0 ? 'abierta hoy' : d === 1 ? 'abierta hace 1 día' : 'abierta hace ' + d + ' días';
   return '<div class="nc ' + esc(n.gravedad) + '">' +
     (n.categoria ? '<div class="nc-cat">' + esc(n.categoria) + '</div>' : '') +
-    '<div class="nc-item">' + esc(n.item) + '</div>' +
+    '<div class="nc-item">' + hl(n.item, TERMS) + '</div>' +
     '<div class="nc-tags">' +
       '<span class="badge b-' + n.gravedad + '">' + ({ amarilla: 'Amarilla', naranja: 'Naranja', roja: 'Roja' }[n.gravedad] || esc(n.gravedad)) + '</span>' +
       (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
@@ -565,7 +690,7 @@ function novCard(u, n) {
       (n.estado === 'en_curso' ? '<span class="badge">En curso</span>' : '') +
       (dTxt ? '<span class="nc-dias">· ' + dTxt + '</span>' : '') +
     '</div>' +
-    (n.ultima_obs ? '<div class="nc-obs">"' + esc(n.ultima_obs) + '"</div>' : '<div class="nc-obs vacia">Sin observación escrita</div>') +
+    (n.ultima_obs ? '<div class="nc-obs">"' + hl(n.ultima_obs, TERMS) + '"</div>' : '<div class="nc-obs vacia">Sin observación escrita</div>') +
     '<div class="nc-foot"><span class="nc-meta">Último reporte: <b>' + esc(n.reporto || '—') + '</b> · ' + esc(fecha(n.ultimo_reporte)) + '</span>' +
       (puedeCerrar ? '<button type="button" class="btn-ok" onclick="pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? '✓ Liberar unidad' : '✓ OK · Cerrar') + '</button>' : '') +
     '</div>' +
@@ -585,7 +710,6 @@ function toggleTV() {
   document.getElementById('btn-tv').textContent = on ? '✕ Salir TV' : '📺 TV';
   if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
   if (!on && document.fullscreenElement) document.exitFullscreen().catch(function () {});
-  if (on) filtroEstado = '';
   render();
 }
 document.addEventListener('fullscreenchange', function () {
