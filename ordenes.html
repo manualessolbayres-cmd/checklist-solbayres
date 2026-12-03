@@ -90,6 +90,7 @@
 .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .field textarea { resize: vertical; }
 @media (max-width: 700px) {
+  .sel { width: 36px; }
   .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ot { grid-template-columns: 84px 52px minmax(0, 1fr); gap: 10px; }
   .o-num { white-space: nowrap; font-size: 14px; }
@@ -101,6 +102,18 @@
 .creada{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.45);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .creada .t{flex:1;min-width:180px;font-size:14px}.creada .t b{color:var(--success)}
 .creada .btn{white-space:nowrap}
+.ot-row{display:flex;gap:8px;align-items:stretch}
+.ot-row .ot{flex:1;min-width:0}
+.sel{display:flex;align-items:center;justify-content:center;width:42px;flex:none;background:var(--bg2);border:1px solid var(--border);border-radius:10px;cursor:pointer}
+.sel:hover{border-color:#3b4558}
+.sel input,.sel-todas input{width:18px;height:18px;accent-color:var(--gold);cursor:pointer;margin:0}
+.ot-row.marcada .sel,.ot-row.marcada .ot{border-color:rgba(232,160,32,.55)}
+.ot-row.marcada .ot{border-left-color:var(--c)}
+.sel-bar{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:6px 6px 6px 14px}
+.sel-todas{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;user-select:none}
+#sel-cnt{color:var(--gold);font-weight:700}
+#btn-imp:not(:disabled){border-color:var(--gold);color:var(--gold)}
+#btn-imp:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -125,11 +138,18 @@
   <div class="bar">
     <input type="search" id="f-int" placeholder="Interno…" inputmode="numeric">
     <select id="f-tipo"><option value="">Todos los tipos</option></select>
+    <select id="f-esp"><option value="">Toda especialidad</option></select>
     <select id="f-mec"><option value="">Todo el personal</option></select>
     <span class="cnt" id="f-fechas-l" style="display:none">Creadas</span>
     <input type="date" id="f-desde" style="display:none"><input type="date" id="f-hasta" style="display:none">
     <div class="sp"></div>
     <div class="cnt" id="cnt"></div>
+  </div>
+  <div class="bar sel-bar" id="sel-bar">
+    <label class="sel-todas"><input type="checkbox" id="sel-todas" onchange="selTodas(this.checked)"> Seleccionar todas</label>
+    <span class="cnt" id="sel-cnt"></span>
+    <div class="sp"></div>
+    <button type="button" class="btn btn-sec" id="btn-imp" onclick="imprimirSel()" disabled>🖨 Imprimir seleccionadas</button>
   </div>
   <div class="lista" id="lista"><div class="loading"><div class="spinner"></div>Cargando órdenes…</div></div>
 </div>
@@ -149,6 +169,8 @@ const PRI_CLS = { urgente: 'critico', alta: 'b-naranja', normal: '' };
 const TIPO_LBL = { correctivo: 'Correctivo', service: 'Service', preventivo: 'Preventivo', particular: 'Trabajo particular' };
 const ABIERTAS = ['abierta', 'en_curso', 'esperando_repuesto'];
 let PER = null, L = null, estado = 'abiertas', D = null, form = null, recienCreada = null;
+const SEL = new Set();   // OT marcadas para imprimir
+const MAX_IMP = 100;
 
 function fh(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—'; }
 function fd(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4) : '—'; }
@@ -162,10 +184,15 @@ async function cargar() {
   try {
     if (!PER) {
       PER = await api('personal', {}, { retry: true });
-      document.getElementById('f-mec').innerHTML = '<option value="">Todo el personal</option>' + PER.personal.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nombre) + '</option>'; }).join('');
+      document.getElementById('f-mec').innerHTML = '<option value="">Todo el personal</option>' + PER.personal.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nombre) + (x.especialidad ? ' · ' + esc(x.especialidad) : '') + '</option>'; }).join('');
+      // especialidades del personal cargado, sin repetir "Hidráulica" / "HIDRAULICA"
+      const esp = {};
+      const linda = function (v) { return (v !== v.toUpperCase() ? 2 : 0) + (/[^\x00-\x7f]/.test(v) ? 1 : 0); };   // prefiere "Hidráulica" a "HIDRAULICA"
+      PER.personal.forEach(function (x) { const v = String(x.especialidad || '').trim(), k = claveEsp(v); if (k && (!esp[k] || linda(v) > linda(esp[k]))) esp[k] = v; });
+      document.getElementById('f-esp').innerHTML = '<option value="">Toda especialidad</option>' + Object.keys(esp).sort(function (x, y) { return x.localeCompare(y, 'es'); }).map(function (k) { return '<option value="' + esc(esp[k]) + '">' + esc(esp[k]) + '</option>'; }).join('');
     }
     L = await api('ots', { estado: estado, interno: document.getElementById('f-int').value.trim(), tipo: document.getElementById('f-tipo').value,
-                           mecanico: document.getElementById('f-mec').value, desde: document.getElementById('f-desde').value, hasta: document.getElementById('f-hasta').value }, { retry: true });
+                           especialidad: document.getElementById('f-esp').value, mecanico: document.getElementById('f-mec').value, desde: document.getElementById('f-desde').value, hasta: document.getElementById('f-hasta').value }, { retry: true });
     render();
   } catch (e) { lst.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
 }
@@ -180,7 +207,9 @@ function render() {
   document.getElementById('cnt').textContent = L.total + (L.total === 1 ? ' orden' : ' órdenes') + (L.total > L.ots.length ? ' (se muestran ' + L.ots.length + ')' : '');
   document.getElementById('lista').innerHTML = L.ots.map(function (o) {
     const abierta = ABIERTAS.indexOf(o.estado) > -1;
-    return '<button type="button" class="ot ' + (abierta ? esc(o.prioridad) : esc(o.estado)) + '" onclick="abrir(\'' + esc(o.id) + '\')">' +
+    return '<div class="ot-row' + (SEL.has(o.id) ? ' marcada' : '') + '" data-id="' + esc(o.id) + '">' +
+      '<label class="sel" title="Marcar para imprimir"><input type="checkbox" class="sel-ot" value="' + esc(o.id) + '"' + (SEL.has(o.id) ? ' checked' : '') + ' onchange="marcar(this)"></label>' +
+      '<button type="button" class="ot ' + (abierta ? esc(o.prioridad) : esc(o.estado)) + '" onclick="abrir(\'' + esc(o.id) + '\')">' +
       '<div class="o-num">' + esc(o.id) + '<small>' + esc(fd(o.fecha_alta)) + '</small></div>' +
       '<div class="o-int">' + esc(o.interno) + '</div>' +
       '<div class="o-info"><div class="o-tareas">' + esc(o.resumen_tareas || o.descripcion || '') + (o.tareas > 4 ? ' <span class="muted">+' + (o.tareas - 4) + '</span>' : '') + '</div>' +
@@ -189,8 +218,38 @@ function render() {
       '<div class="o-tags">' + (abierta ? badge(PRI_CLS[o.prioridad], PRI_LBL[o.prioridad]) : '') + badge(EST_CLS[o.estado], EST_LBL[o.estado]) +
         (abierta && o.fuera_servicio ? badge('b-taller', '🔧 En taller') : '') +
         '<span class="dias">' + (abierta ? diasTxt(o.dias) : (o.estado === 'cerrada' ? 'en ' + diasTxt(o.dias) : '')) + '</span></div>' +
-    '</button>';
+    '</button></div>';
   }).join('') || '<div class="empty">' + (estado === 'abiertas' ? 'No hay órdenes abiertas 👌' : 'No hay órdenes con este filtro') + '</div>';
+  pintarSel();
+}
+
+// ── Impresión masiva ────────────────────────────────────
+function claveEsp(v) { return String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); }
+function pintarSel() {
+  const vis = L ? L.ots.map(function (o) { return o.id; }) : [];
+  Array.from(SEL).forEach(function (id) { if (vis.indexOf(id) === -1) SEL.delete(id); });   // solo cuenta lo que está a la vista
+  const n = SEL.size, todas = document.getElementById('sel-todas');
+  document.getElementById('sel-bar').style.display = vis.length ? '' : 'none';
+  todas.checked = n > 0 && n === vis.length; todas.indeterminate = n > 0 && n < vis.length;
+  document.getElementById('sel-cnt').textContent = n ? n + (n === 1 ? ' seleccionada' : ' seleccionadas') : '';
+  const b = document.getElementById('btn-imp');
+  b.disabled = !n; b.textContent = '🖨 Imprimir ' + (n ? n + (n === 1 ? ' OT' : ' OT') : 'seleccionadas');
+}
+function marcar(cb) {
+  if (cb.checked) SEL.add(cb.value); else SEL.delete(cb.value);
+  cb.closest('.ot-row').classList.toggle('marcada', cb.checked);
+  pintarSel();
+}
+function selTodas(on) {
+  document.querySelectorAll('.sel-ot').forEach(function (cb) { cb.checked = on; if (on) SEL.add(cb.value); else SEL.delete(cb.value); cb.closest('.ot-row').classList.toggle('marcada', on); });
+  pintarSel();
+}
+function imprimirSel() {
+  // en el orden de la lista
+  const ids = L.ots.map(function (o) { return o.id; }).filter(function (id) { return SEL.has(id); });
+  if (!ids.length) return;
+  if (ids.length > MAX_IMP) return toast('Se pueden imprimir hasta ' + MAX_IMP + ' órdenes por vez. Filtrá o desmarcá algunas.', 'fail');
+  window.open('ot.html?ids=' + encodeURIComponent(ids.join(',')) + '&imprimir=1', '_blank');
 }
 
 // ── Detalle ─────────────────────────────────────────────
@@ -462,7 +521,7 @@ document.getElementById('f-estado').addEventListener('click', function (e) {
 });
 let tq;
 document.getElementById('f-int').addEventListener('input', function () { clearTimeout(tq); tq = setTimeout(cargar, 400); });
-['f-tipo', 'f-mec', 'f-desde', 'f-hasta'].forEach(function (id) { document.getElementById(id).addEventListener('change', cargar); });
+['f-tipo', 'f-esp', 'f-mec', 'f-desde', 'f-hasta'].forEach(function (id) { document.getElementById(id).addEventListener('change', cargar); });
 
 if (session) {
   renderUserBadge(session, 'user-badge');

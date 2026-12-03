@@ -18,6 +18,7 @@ html, body { margin: 0; background: #e9ecef; color: #111; font-family: 'Barlow',
 .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 10px; background: #0d1117; }
 .toolbar button, .toolbar a { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; padding: 9px 18px; border-radius: 8px; border: 1px solid #2a3140; background: #1e242d; color: #e6edf3; cursor: pointer; text-decoration: none; }
 .toolbar button.pri { background: #E8A020; border-color: #E8A020; color: #0d1117; }
+#cuantas { color: #8b949e; font-size: 14px; font-weight: 600; }
 .hoja { width: 210mm; min-height: 297mm; margin: 14px auto; background: #fff; padding: 11mm 12mm 12mm; box-shadow: 0 4px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 4.5mm; }
 .cab { display: flex; align-items: center; gap: 4mm; border-bottom: 2.5px solid #111; padding-bottom: 3mm; }
 .cab img { width: 15mm; height: 15mm; flex: none; border-radius: 3mm; }
@@ -66,12 +67,13 @@ td.tarea { width: 47%; }
 @media print {
   html, body { background: #fff; }
   .toolbar { display: none; }
-  .hoja { margin: 0; width: auto; min-height: 273mm; padding: 0; box-shadow: none; }
+  .hoja { margin: 0; width: auto; min-height: 273mm; padding: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .hoja:last-child { break-after: auto; page-break-after: auto; }
 }
 </style>
 </head>
 <body>
-<div class="toolbar"><a href="ordenes.html" id="volver">← Órdenes</a><button class="pri" onclick="window.print()">🖨 Imprimir</button></div>
+<div class="toolbar"><a href="ordenes.html" id="volver">← Órdenes</a><span id="cuantas"></span><button class="pri" onclick="window.print()">🖨 Imprimir</button></div>
 <div id="doc"><div class="msg">Cargando la orden…</div></div>
 
 <script src="common.js"></script>
@@ -85,18 +87,27 @@ function f(fh) { return fh ? fh.slice(8, 10) + '/' + fh.slice(5, 7) + '/' + fh.s
 function lineas(n) { let s = '<div class="lineas">'; for (let i = 0; i < n; i++) s += '<div></div>'; return s + '</div>'; }
 
 async function cargar() {
-  const id = qs.get('id');
-  if (!id) { document.getElementById('doc').innerHTML = '<div class="msg">Falta el número de orden.</div>'; return; }
-  document.getElementById('volver').href = 'ordenes.html?id=' + encodeURIComponent(id);
+  const id = qs.get('id'), ids = qs.get('ids');
+  if (!id && !ids) { document.getElementById('doc').innerHTML = '<div class="msg">Falta el número de orden.</div>'; return; }
   try {
-    const d = await api('otDetalle', { id: id }, { retry: true });
-    pintar(d);
-    document.title = d.ot.id + ' · Unidad ' + d.ot.interno + ' — Orden de trabajo';
-    if (qs.get('imprimir') === '1') { await document.fonts.ready; setTimeout(function () { window.print(); }, 250); }
+    if (ids) {
+      // impresión masiva: una hoja por OT, cada una en su página
+      document.getElementById('doc').innerHTML = '<div class="msg">Cargando ' + ids.split(',').length + ' órdenes…</div>';
+      const r = await api('otDetalles', { ids: ids }, { retry: true });
+      document.getElementById('doc').innerHTML = r.ots.map(hoja).join('');
+      document.getElementById('cuantas').textContent = r.ots.length + (r.ots.length === 1 ? ' orden' : ' órdenes') + (r.faltan ? ' · ' + r.faltan + ' no encontradas' : '');
+      document.title = r.ots.length + ' órdenes de trabajo — ' + r.ots.map(function (d) { return d.ot.id; }).slice(0, 3).join(', ') + (r.ots.length > 3 ? '…' : '');
+    } else {
+      document.getElementById('volver').href = 'ordenes.html?id=' + encodeURIComponent(id);
+      const d = await api('otDetalle', { id: id }, { retry: true });
+      document.getElementById('doc').innerHTML = hoja(d);
+      document.title = d.ot.id + ' · Unidad ' + d.ot.interno + ' — Orden de trabajo';
+    }
+    if (qs.get('imprimir') === '1') { await document.fonts.ready; setTimeout(function () { window.print(); }, 300); }
   } catch (e) { document.getElementById('doc').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
 }
 
-function pintar(d) {
+function hoja(d) {
   const o = d.ot, cerrada = o.estado === 'cerrada';
   const filas = d.tareas.map(function (t, i) {
     return '<tr><td class="n">' + (i + 1) + '</td><td class="tarea"><div class="it">' + esc(t.item) +
@@ -106,7 +117,7 @@ function pintar(d) {
       '<td>' + (cerrada && t.trabajo ? '<div class="hecho">' + esc(t.trabajo) + '</div>' : lineas(3)) + '</td></tr>';
   }).join('');
   const chk = function (on) { return '<i>' + (on ? '✓' : '') + '</i>'; };
-  document.getElementById('doc').innerHTML = '<div class="hoja">' +
+  return '<div class="hoja">' +
     '<div class="cab">' + ICONO +
       '<div class="marca"><div class="l">Checklist <span>///</span> Solbayres</div><div class="s">Orden de trabajo · Mantenimiento de flota</div></div>' +
       '<div class="num"><div class="t">Orden N°</div><div class="n">' + esc(o.id) + '</div>' +
