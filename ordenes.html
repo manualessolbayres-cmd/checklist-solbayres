@@ -160,6 +160,7 @@
     <select id="f-tipo"><option value="">Todos los tipos</option></select>
     <select id="f-esp"><option value="">Toda especialidad</option></select>
     <select id="f-mec"><option value="">Todo el personal</option></select>
+    <select id="f-orden" title="Orden de la lista"><option value="nuevas">Más nuevas primero</option><option value="viejas">Más viejas primero</option><option value="prioridad">Por prioridad</option></select>
     <span class="cnt" id="f-fechas-l" style="display:none">Creadas</span>
     <input type="date" id="f-desde" style="display:none"><input type="date" id="f-hasta" style="display:none">
     <button type="button" class="btn btn-ghost btn-limpiar" id="btn-limpiar" onclick="limpiarFiltros()" style="display:none">✕ Limpiar filtros</button>
@@ -206,7 +207,7 @@ function leerLocal(k) { try { return JSON.parse(localStorage.getItem(k) || 'null
 function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function filtrosActuales() {
   return { estado: estado, interno: document.getElementById('f-int').value.trim(), tipo: document.getElementById('f-tipo').value,
-           especialidad: document.getElementById('f-esp').value, mecanico: document.getElementById('f-mec').value,
+           especialidad: document.getElementById('f-esp').value, mecanico: document.getElementById('f-mec').value, orden: document.getElementById('f-orden').value,
            desde: document.getElementById('f-desde').value, hasta: document.getElementById('f-hasta').value };
 }
 function usarPersonal(per) {
@@ -685,6 +686,9 @@ document.getElementById('f-estado').addEventListener('click', function (e) {
 let tq;
 document.getElementById('f-int').addEventListener('input', function () { clearTimeout(tq); tq = setTimeout(cargar, 400); });
 ['f-tipo', 'f-esp', 'f-mec', 'f-desde', 'f-hasta'].forEach(function (id) { document.getElementById(id).addEventListener('change', cargar); });
+// El orden elegido queda guardado en el equipo (por defecto, las más nuevas arriba)
+try { const o = localStorage.getItem('ck_ot_orden'); if (o) document.getElementById('f-orden').value = o; } catch (e) {}
+document.getElementById('f-orden').addEventListener('change', function () { try { localStorage.setItem('ck_ot_orden', this.value); } catch (e) {} cargar(); });
 
 if (session) {
   renderUserBadge(session, 'user-badge');
