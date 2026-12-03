@@ -98,6 +98,9 @@
   .info-grid, .dos { grid-template-columns: 1fr 1fr; }
   .bar input[type=search] { flex: 1; }
 }
+.creada{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.45);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.creada .t{flex:1;min-width:180px;font-size:14px}.creada .t b{color:var(--success)}
+.creada .btn{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -145,7 +148,7 @@ const PRI_LBL = { urgente: 'Urgente', alta: 'Alta', normal: 'Normal' };
 const PRI_CLS = { urgente: 'critico', alta: 'b-naranja', normal: '' };
 const TIPO_LBL = { correctivo: 'Correctivo', service: 'Service', preventivo: 'Preventivo', particular: 'Trabajo particular' };
 const ABIERTAS = ['abierta', 'en_curso', 'esperando_repuesto'];
-let PER = null, L = null, estado = 'abiertas', D = null, form = null;
+let PER = null, L = null, estado = 'abiertas', D = null, form = null, recienCreada = null;
 
 function fh(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—'; }
 function fd(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4) : '—'; }
@@ -193,7 +196,7 @@ function render() {
 // ── Detalle ─────────────────────────────────────────────
 function mostrarModal(html) { document.getElementById('m').innerHTML = html; document.getElementById('modal').classList.add('show'); }
 function cerrarModal() {
-  document.getElementById('modal').classList.remove('show'); form = null;
+  document.getElementById('modal').classList.remove('show'); form = null; recienCreada = null;
   if (params.has('id') || params.has('nueva')) history.replaceState(null, '', 'ordenes.html');
 }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarModal(); });
@@ -218,7 +221,10 @@ function tareaHtml(t, conTrabajo) {
 function pintarDetalle() {
   const o = D.ot, abierta = ABIERTAS.indexOf(o.estado) > -1;
   const sig = { abierta: [['en_curso', '▶ Pasar a En curso']], en_curso: [['esperando_repuesto', '⏸ Esperando repuesto'], ['abierta', '↩ Volver a Abierta']], esperando_repuesto: [['en_curso', '▶ Retomar (En curso)']] }[o.estado] || [];
+  const creada = recienCreada === o.id;
   mostrarModal(
+    (creada ? '<div class="creada"><div class="t"><b>✓ ' + esc(o.id) + ' creada.</b> ¿Seguís armando órdenes desde la pantalla de flota?</div>' +
+      '<a class="btn btn-primary" href="dashboard.html">← Volver a la pantalla de flota</a></div>' : '') +
     '<div class="d-head"><div class="o-int">' + esc(o.interno) + '</div>' +
       '<div style="flex:1;min-width:200px"><div class="d-num">' + esc(o.id) + ' · ' + esc(TIPO_LBL[o.tipo] || o.tipo) + '</div>' +
       '<div class="muted" style="font-size:13px">' + esc([o.familia, o.modelo, o.dominio].filter(Boolean).join(' · ')) + '</div></div>' +
@@ -340,6 +346,7 @@ async function crear() {
     const r = await api('otCrear', { datos: JSON.stringify(datos) }, { retry: true });
     toast(r.id + ' creada' + (datos.novedades.length ? ' · ' + datos.novedades.length + (datos.novedades.length === 1 ? ' novedad en curso' : ' novedades en curso') : ''), 'ok');
     cargar();
+    recienCreada = r.id;
     await abrir(r.id);
   } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = 'Crear OT'; }
 }
