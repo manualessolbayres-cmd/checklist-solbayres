@@ -19,7 +19,9 @@ html, body { margin: 0; background: #e9ecef; color: #111; font-family: 'Barlow',
 .toolbar button, .toolbar a { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .05em; text-transform: uppercase; padding: 9px 18px; border-radius: 8px; border: 1px solid #2a3140; background: #1e242d; color: #e6edf3; cursor: pointer; text-decoration: none; }
 .toolbar button.pri { background: #E8A020; border-color: #E8A020; color: #0d1117; }
 #cuantas { color: #8b949e; font-size: 14px; font-weight: 600; }
-.hoja { width: 210mm; min-height: 297mm; margin: 14px auto; background: #fff; padding: 11mm 12mm 12mm; box-shadow: 0 4px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 4.5mm; }
+#orden-imp { background: #1e242d; color: #e6edf3; border: 1px solid #2a3140; border-radius: 8px; padding: 8px 10px; font-family: 'Barlow', sans-serif; font-size: 14px; }
+.hoja { width: 210mm; margin: 14px auto; background: #fff; padding: 11mm 12mm 12mm; box-shadow: 0 4px 24px rgba(0,0,0,.18); }
+.hi { display: flex; flex-direction: column; gap: 4.5mm; min-height: 272mm; }
 .cab { display: flex; align-items: center; gap: 4mm; border-bottom: 2.5px solid #111; padding-bottom: 3mm; }
 .cab img { width: 15mm; height: 15mm; flex: none; border-radius: 3mm; }
 .marca { flex: 1; }
@@ -64,16 +66,51 @@ td.tarea { width: 47%; }
 .pie { display: flex; justify-content: space-between; font-size: 8pt; color: #777; border-top: 1px solid #ddd; padding-top: 2mm; }
 .anulada { border: 2px solid #d93a32; color: #d93a32; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13pt; letter-spacing: .1em; text-transform: uppercase; text-align: center; padding: 2mm; border-radius: 2mm; }
 .msg { max-width: 520px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 12px; text-align: center; font-size: 15px; }
+/* Pie: a quién se entrega la orden */
+.pie { border-top: 2px solid #111; padding-top: 2mm; display: flex; flex-direction: column; gap: 1mm; }
+.pie-asig { display: flex; align-items: baseline; gap: 3mm; font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; }
+.pie-asig .k { font-weight: 700; font-size: 8pt; letter-spacing: .16em; color: #666; white-space: nowrap; }
+.pie-asig b { font-weight: 800; font-size: 13pt; letter-spacing: .03em; line-height: 1.15; }
+.pie-dat { display: flex; justify-content: space-between; gap: 4mm; font-size: 8pt; color: #777; }
+
+/* Muchas tareas: se compacta en pasos para que todo entre en una hoja */
+.hi.c1 { gap: 3mm; }
+.hi.c1 .lineas div:nth-child(3) { display: none; }
+.hi.c1 td { padding: 1.5mm 2.5mm; }
+.hi.c1 .firmas { padding-top: 9mm; }
+.hi.c2 { font-size: 9.5pt; gap: 2.4mm; }
+.hi.c2 .lineas div:nth-child(2) { display: none; }
+.hi.c2 .lineas div { height: 5.5mm; }
+.hi.c2 td { padding: 1.1mm 2.2mm; }
+.hi.c2 th { padding: 1.2mm 2.2mm; }
+.hi.c2 .ob { font-size: 8.5pt; margin-top: .3mm; }
+.hi.c2 .c { padding: 1.4mm 2.5mm; }
+.hi.c2 .c .v { font-size: 9.5pt; min-height: 4mm; }
+.hi.c2 .c .v.grande { font-size: 16pt; }
+.hi.c2 .cab { padding-bottom: 2mm; }
+.hi.c2 .cab img { width: 12mm; height: 12mm; }
+.hi.c2 .num .n { font-size: 20pt; }
+.hi.c2 .firmas { padding-top: 7mm; }
+.hi.c3 { font-size: 8.5pt; gap: 1.8mm; }
+.hi.c3 .lineas div { height: 4.6mm; }
+.hi.c3 td { padding: .7mm 2mm; }
+.hi.c3 td.n { font-size: 9pt; }
+.hi.c3 .ob { font-size: 7.8pt; }
+.hi.c3 .it .mk { font-size: 6.5pt; }
+.hi.c3 h2 { font-size: 9.5pt; }
+.hi.c3 .box { padding: 1.5mm 2.5mm; gap: 1.2mm; }
+.hi.c3 .firmas { padding-top: 6mm; }
+
 @media print {
   html, body { background: #fff; }
   .toolbar { display: none; }
-  .hoja { margin: 0; width: auto; min-height: 273mm; padding: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .hoja { margin: 0; width: auto; padding: 0; box-shadow: none; break-after: page; page-break-after: always; overflow: hidden; }
   .hoja:last-child { break-after: auto; page-break-after: auto; }
 }
 </style>
 </head>
 <body>
-<div class="toolbar"><a href="ordenes.html" id="volver">← Órdenes</a><span id="cuantas"></span><button class="pri" onclick="window.print()">🖨 Imprimir</button></div>
+<div class="toolbar"><a href="ordenes.html" id="volver">← Órdenes</a><span id="cuantas"></span><select id="orden-imp" style="display:none" title="Orden de las hojas"><option value="lista">Orden de la lista</option><option value="persona">Ordenar por persona asignada</option></select><button class="pri" onclick="window.print()">🖨 Imprimir</button></div>
 <div id="doc"><div class="msg">Cargando la orden…</div></div>
 
 <script src="common.js"></script>
@@ -94,17 +131,51 @@ async function cargar() {
       // impresión masiva: una hoja por OT, cada una en su página
       document.getElementById('doc').innerHTML = '<div class="msg">Cargando ' + ids.split(',').length + ' órdenes…</div>';
       const r = await api('otDetalles', { ids: ids }, { retry: true });
-      document.getElementById('doc').innerHTML = r.ots.map(hoja).join('');
+      OTS = r.ots;
+      await document.fonts.ready;
+      const sel = document.getElementById('orden-imp');
+      try { sel.value = localStorage.getItem('ck_orden_imp') || 'lista'; } catch (e) {}
+      sel.style.display = r.ots.length > 1 ? '' : 'none';
+      sel.onchange = function () { try { localStorage.setItem('ck_orden_imp', sel.value); } catch (e) {} pintarVarias(); };
+      pintarVarias();
       document.getElementById('cuantas').textContent = r.ots.length + (r.ots.length === 1 ? ' orden' : ' órdenes') + (r.faltan ? ' · ' + r.faltan + ' no encontradas' : '');
       document.title = r.ots.length + ' órdenes de trabajo — ' + r.ots.map(function (d) { return d.ot.id; }).slice(0, 3).join(', ') + (r.ots.length > 3 ? '…' : '');
     } else {
       document.getElementById('volver').href = 'ordenes.html?id=' + encodeURIComponent(id);
       const d = await api('otDetalle', { id: id }, { retry: true });
       document.getElementById('doc').innerHTML = hoja(d);
+      await document.fonts.ready; ajustarHojas();
       document.title = d.ot.id + ' · Unidad ' + d.ot.interno + ' — Orden de trabajo';
     }
     if (qs.get('imprimir') === '1') { await document.fonts.ready; setTimeout(function () { window.print(); }, 300); }
   } catch (e) { document.getElementById('doc').innerHTML = '<div class="msg">' + esc(e.message) + '</div>'; }
+}
+
+// Que cada orden entre en una sola hoja A4: primero se compacta en pasos (menos renglones, menos espacio,
+// letra más chica) y, si todavía no entra, se achica todo en la proporción justa.
+const MM = 96 / 25.4, ALTO_MM = 272;
+function ajustarHojas() {
+  document.querySelectorAll('.hoja .hi').forEach(function (hi) {
+    hi.classList.remove('c1', 'c2', 'c3'); hi.style.zoom = ''; hi.style.minHeight = '';
+    const alto = function () { hi.style.minHeight = '0'; const h = hi.scrollHeight; hi.style.minHeight = ''; return h; };
+    const limite = ALTO_MM * MM;
+    ['c1', 'c2', 'c3'].some(function (c) { if (alto() <= limite) return true; hi.classList.add(c); return false; });
+    if (alto() <= limite) return;
+    // Al achicar, el texto gana ancho y ocupa menos renglones: se busca el tamaño más grande que entra, midiendo la hoja ya achicada.
+    const entra = function (z) { hi.style.zoom = z; hi.style.minHeight = '0'; const h = hi.getBoundingClientRect().height; return h <= limite; };
+    let lo = 0.25, hiZ = 1;
+    for (let i = 0; i < 9; i++) { const m = (lo + hiZ) / 2; if (entra(m)) lo = m; else hiZ = m; }
+    const z = Math.floor(lo * 1000) / 1000;
+    hi.style.zoom = z; hi.style.minHeight = (ALTO_MM / z) + 'mm';
+  });
+}
+let OTS = null;
+function pintarVarias() {
+  const modo = document.getElementById('orden-imp').value;
+  const lista = OTS.slice();
+  if (modo === 'persona') lista.sort(function (a, b) { return (a.ot.mecanicos_nombres || '').localeCompare(b.ot.mecanicos_nombres || '', 'es') || a.ot.id.localeCompare(b.ot.id); });
+  document.getElementById('doc').innerHTML = lista.map(hoja).join('');
+  ajustarHojas();
 }
 
 function hoja(d) {
@@ -117,7 +188,7 @@ function hoja(d) {
       '<td>' + (cerrada && t.trabajo ? '<div class="hecho">' + esc(t.trabajo) + '</div>' : lineas(3)) + '</td></tr>';
   }).join('');
   const chk = function (on) { return '<i>' + (on ? '✓' : '') + '</i>'; };
-  return '<div class="hoja">' +
+  return '<div class="hoja"><div class="hi">' +
     '<div class="cab">' + ICONO +
       '<div class="marca"><div class="l">SIM <span>///</span> Solbayres</div><div class="s">Orden de trabajo · Mantenimiento de flota</div></div>' +
       '<div class="num"><div class="t">Orden N°</div><div class="n">' + esc(o.id) + '</div>' +
@@ -139,8 +210,7 @@ function hoja(d) {
     (o.descripcion ? '<div class="box"><div class="c" style="border:none;padding:0"><div class="k">Indicaciones</div><div class="v" style="font-weight:500">' + esc(o.descripcion) + '</div></div></div>' : '') +
     '<h2>Tareas</h2>' +
     '<table><thead><tr><th>#</th><th>Falla / tarea</th><th>Trabajo realizado</th></tr></thead><tbody>' + filas + '</tbody></table>' +
-    '<h2>Repuestos y materiales</h2>' +
-    '<div class="box">' + (cerrada && o.obs_cierre ? '<div>' + esc(o.obs_cierre) + '</div>' : lineas(3)) + '</div>' +
+    (cerrada && o.obs_cierre ? '<h2>Observaciones del cierre</h2><div class="box"><div>' + esc(o.obs_cierre) + '</div></div>' : '') +
     '<div class="box">' +
       '<div class="fila"><span class="cond" style="font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:9pt">Realizado en</span>' +
         '<span class="cb">' + chk(cerrada && o.taller === 'propio') + 'Taller propio</span>' +
@@ -152,8 +222,9 @@ function hoja(d) {
         (o.fecha_cierre && cerrada ? '<b>' + esc(f(o.fecha_cierre)) + '</b>' : '<span class="linea-larga"></span>') + '</div>' +
     '</div>' +
     '<div class="firmas"><div class="firma">Mecánico</div><div class="firma">Jefe de turno</div><div class="firma">Recibe la unidad</div></div>' +
-    '<div class="pie"><span>SIM Solbayres · ' + esc(o.id) + '</span><span>Impreso el ' + new Date().toLocaleDateString('es-AR') + ' por ' + esc(session.nombre) + '</span></div>' +
-  '</div>';
+    '<div class="pie"><div class="pie-asig"><span class="k">Entregar a</span><b>' + esc(o.mecanicos_nombres || '—') + '</b></div>' +
+      '<div class="pie-dat"><span>SIM Solbayres · ' + esc(o.id) + ' · Unidad ' + esc(o.interno) + '</span><span>Impreso el ' + new Date().toLocaleDateString('es-AR') + ' por ' + esc(session.nombre) + '</span></div></div>' +
+  '</div></div>';
 }
 if (session) cargar();
 </script>
