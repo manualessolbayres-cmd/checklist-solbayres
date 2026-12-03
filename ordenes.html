@@ -27,6 +27,7 @@
 .bar input[type=search] { width: 130px; }
 .bar input:focus, .bar select:focus { border-color: var(--gold); }
 .bar .sp { flex: 1; }
+.btn-limpiar { padding: 7px 12px; font-size: 13px; }
 .btn-xls { align-self: stretch; }
 .cnt { font-size: 13px; color: var(--muted); }
 .lista { display: flex; flex-direction: column; gap: 5px; }
@@ -47,7 +48,7 @@
 /* Modales */
 .modal.ot-m { max-width: 760px; width: 100%; max-height: 92dvh; overflow-y: auto; gap: 14px; }
 .modal.ot-m > * { flex-shrink: 0; }
-#q-per { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 8px 10px; outline: none; }
+#q-per { width: 100%; font-size: 15px; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 8px 10px; outline: none; }
 #q-per:focus { border-color: var(--gold); }
 .d-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .d-head .o-int { font-size: 38px; line-height: 1; }
@@ -75,6 +76,23 @@
 .log .m { color: var(--muted); font-size: 12px; }
 .chk { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
 .chk input { width: 18px; height: 18px; accent-color: var(--gold); }
+.ac { position: relative; }
+.ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; max-height: 280px; overflow-y: auto; z-index: 45; box-shadow: 0 12px 28px rgba(0,0,0,.5); display: none; scrollbar-width: thin; scrollbar-color: #3b4558 var(--bg2); }
+.ac-list::-webkit-scrollbar { width: 8px; } .ac-list::-webkit-scrollbar-track { background: var(--bg2); border-radius: 10px; } .ac-list::-webkit-scrollbar-thumb { background: #3b4558; border-radius: 4px; }
+.ac-list.show { display: block; }
+.ac-op { padding: 10px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid rgba(42,49,64,.6); }
+.ac-op small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.ac-op:last-child { border-bottom: none; }
+.ac-op:hover, .ac-op.act { background: rgba(232,160,32,.12); }
+.ac-op mark { background: none; color: var(--gold); font-weight: 700; }
+.ac-op.vacio { color: var(--muted); cursor: default; }
+.ac-op.vacio:hover { background: none; }
+.per-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.per-chips:not(:empty) { margin-bottom: 8px; }
+.per-chip { display: inline-flex; align-items: center; gap: 8px; background: rgba(232,160,32,.12); border: 1px solid rgba(232,160,32,.45); border-radius: 8px; padding: 5px 6px 5px 10px; font-size: 14px; font-weight: 600; }
+.per-chip small { color: var(--muted); font-weight: 500; font-size: 12px; }
+.per-chip button { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 5px; border-radius: 5px; }
+.per-chip button:hover { color: var(--danger); background: rgba(248,81,73,.12); }
 .lista-chk { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; padding: 6px; }
 .lista-chk label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 8px; border-radius: 7px; cursor: pointer; font-size: 14px; }
 .lista-chk label:hover { background: var(--bg3); }
@@ -144,6 +162,7 @@
     <select id="f-mec"><option value="">Todo el personal</option></select>
     <span class="cnt" id="f-fechas-l" style="display:none">Creadas</span>
     <input type="date" id="f-desde" style="display:none"><input type="date" id="f-hasta" style="display:none">
+    <button type="button" class="btn btn-ghost btn-limpiar" id="btn-limpiar" onclick="limpiarFiltros()" style="display:none">✕ Limpiar filtros</button>
     <div class="sp"></div>
     <div class="cnt" id="cnt"></div>
   </div>
@@ -204,8 +223,18 @@ function usarPersonal(per) {
   if (selMec.value !== vMec) selMec.value = '';
   if (selEsp.value !== vEsp) { const m = Array.from(selEsp.options).filter(function (o) { return o.value && claveEsp(o.value) === claveEsp(vEsp); })[0]; selEsp.value = m ? m.value : ''; }
 }
+const FILTROS = ['f-int', 'f-tipo', 'f-esp', 'f-mec', 'f-desde', 'f-hasta'];
+function pintarLimpiar() {
+  const hay = FILTROS.some(function (id) { return document.getElementById(id).value; });
+  document.getElementById('btn-limpiar').style.display = hay ? '' : 'none';
+}
+function limpiarFiltros() {
+  FILTROS.forEach(function (id) { document.getElementById(id).value = ''; });
+  cargar();
+}
 let cargaN = 0;
 async function cargar() {
+  pintarLimpiar();
   const lst = document.getElementById('lista'), n = ++cargaN;
   if (!PER) { const p = leerLocal(LOCAL_PER); if (p && p.personal) { p.fresco = false; usarPersonal(p); } }
   const f = filtrosActuales(), clave = JSON.stringify(f);
@@ -402,20 +431,75 @@ async function cambiarEstado(est) {
 }
 
 // ── Formularios ─────────────────────────────────────────
+// Personal: buscador desplegable (como el de choferes). Tocás el campo y aparece la lista; escribís y se filtra.
+// Se puede asignar a más de una persona: cada elegida queda como etiqueta con ✕.
+let perSel = [], acPer = -1;
+function normP(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+function perDe(id) { return PER.personal.filter(function (x) { return x.id === id; })[0]; }
 function personalHtml(sel) {
-  if (!PER.personal.length) return '<div class="error-msg show">No hay personal cargado. El administrador lo carga en Configuración → Personal.</div>';
-  return '<input type="search" id="q-per" placeholder="Buscar persona…" style="margin-bottom:6px">' +
-    '<div class="lista-chk" id="l-per">' + PER.personal.map(function (x) {
-      return '<label data-q="' + esc((x.nombre + ' ' + x.especialidad + ' ' + x.legajo).toLowerCase()) + '"><input type="checkbox" class="e-per" value="' + esc(x.id) + '"' + (sel.indexOf(x.id) > -1 ? ' checked' : '') + '>' +
-        '<span>' + esc(x.nombre) + '<span class="sub" style="font-style:normal">' + esc(x.especialidad) + (x.legajo ? ' · legajo ' + esc(x.legajo) : '') + '</span></span></label>';
-    }).join('') + '</div>';
+  if (!PER.personal.length) { perSel = []; return '<div class="error-msg show">No hay personal cargado. El administrador lo carga en Configuración → Personal.</div>'; }
+  perSel = (sel || []).filter(function (id) { return perDe(id); });
+  return '<div class="per-chips" id="per-chips"></div>' +
+    '<div class="ac"><input id="q-per" autocomplete="off" spellcheck="false" placeholder="Tocá para ver la lista o escribí nombre, especialidad o legajo…">' +
+    '<div class="ac-list" id="ac-per"></div></div>';
 }
+function pintarChipsPer() {
+  const box = document.getElementById('per-chips'); if (!box) return;
+  box.innerHTML = perSel.map(function (id) {
+    const x = perDe(id);
+    return '<span class="per-chip">' + esc(x.nombre) + (x.especialidad ? '<small>' + esc(x.especialidad) + '</small>' : '') +
+      '<button type="button" title="Quitar" onclick="quitarPer(\'' + esc(id) + '\')">✕</button></span>';
+  }).join('');
+  const q = document.getElementById('q-per');
+  if (q) q.placeholder = perSel.length ? 'Sumar otra persona (opcional)…' : 'Tocá para ver la lista o escribí nombre, especialidad o legajo…';
+}
+function quitarPer(id) { perSel = perSel.filter(function (x) { return x !== id; }); pintarChipsPer(); }
 function activarBuscaPersonal() {
-  const q = document.getElementById('q-per'); if (!q) return;
-  q.addEventListener('input', function () {
-    const t = this.value.trim().toLowerCase();
-    document.querySelectorAll('#l-per label').forEach(function (l) { l.style.display = !t || l.dataset.q.indexOf(t) > -1 ? '' : 'none'; });
+  const inp = document.getElementById('q-per'), list = document.getElementById('ac-per'); if (!inp) return;
+  pintarChipsPer();
+  const opciones = function () {
+    const t = normP(inp.value);
+    // primero los que empiezan con lo escrito, después los que lo tienen en el nombre, al final por especialidad o legajo
+    const puntaje = function (x) {
+      const n = normP(x.nombre);
+      if (!t) return 0;
+      if (n.indexOf(t) === 0 || (' ' + n).indexOf(' ' + t) > -1) return 1;
+      if (n.indexOf(t) > -1) return 2;
+      return normP(x.especialidad + ' ' + x.legajo).indexOf(t) > -1 ? 3 : 0;
+    };
+    return PER.personal.filter(function (x) { return perSel.indexOf(x.id) === -1 && (!t || puntaje(x)); })
+      .sort(function (a, b) { return puntaje(a) - puntaje(b); });
+  };
+  const resaltar = function (txt) {
+    const t = normP(inp.value); if (!t) return esc(txt);
+    const k = normP(txt).indexOf(t); if (k < 0) return esc(txt);
+    return esc(txt.slice(0, k)) + '<mark>' + esc(txt.slice(k, k + t.length)) + '</mark>' + esc(txt.slice(k + t.length));
+  };
+  const pintar = function () {
+    const l = opciones();
+    if (acPer >= l.length) acPer = l.length - 1;
+    list.innerHTML = l.length ? l.map(function (x, i) {
+      return '<div class="ac-op' + (i === acPer ? ' act' : '') + '" data-id="' + esc(x.id) + '">' + resaltar(x.nombre) +
+        '<small>' + resaltar(x.especialidad || '') + (x.legajo ? ' · legajo ' + resaltar(String(x.legajo)) : '') + '</small></div>';
+    }).join('') : '<div class="ac-op vacio">' + (inp.value.trim() ? 'No hay nadie con "' + esc(inp.value.trim()) + '"' : 'Ya elegiste a todo el personal') + '</div>';
+    list.classList.add('show');
+    const s = list.querySelector('.ac-op.act'); if (s) s.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const cerrar = function () { list.classList.remove('show'); acPer = -1; };
+  const elegir = function (id) { if (id && perSel.indexOf(id) === -1) perSel.push(id); inp.value = ''; cerrar(); pintarChipsPer(); const e = document.getElementById('e-err'); if (e) e.classList.remove('show'); };
+  inp.addEventListener('focus', function () { acPer = -1; pintar(); });
+  inp.addEventListener('click', function () { if (!list.classList.contains('show')) pintar(); });
+  inp.addEventListener('input', function () { acPer = inp.value.trim() ? 0 : -1; pintar(); });
+  inp.addEventListener('keydown', function (e) {
+    const ops = list.querySelectorAll('.ac-op[data-id]');
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!list.classList.contains('show')) return pintar(); acPer = Math.min(acPer + 1, ops.length - 1); pintar(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); acPer = Math.max(acPer - 1, 0); pintar(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (ops[acPer]) elegir(ops[acPer].dataset.id); else if (ops.length === 1) elegir(ops[0].dataset.id); }
+    else if (e.key === 'Escape') { if (list.classList.contains('show')) { e.stopPropagation(); cerrar(); } }
+    else if (e.key === 'Backspace' && !inp.value && perSel.length) { perSel.pop(); pintarChipsPer(); }
   });
+  list.addEventListener('mousedown', function (e) { const o = e.target.closest('.ac-op[data-id]'); if (o) { e.preventDefault(); elegir(o.dataset.id); } });
+  inp.addEventListener('blur', function () { setTimeout(cerrar, 150); });
 }
 function novedadesHtml(lista, sel, otActual) {
   if (!lista.length) return '<div class="muted" style="font-size:13px">La unidad no tiene novedades abiertas.</div>';
@@ -474,7 +558,7 @@ async function cargarNovedadesUnidad() {
 async function crear() {
   const btn = document.getElementById('e-btn');
   const datos = { interno: document.getElementById('e-int').value.trim(), tipo: document.getElementById('e-tipo').value, novedades: seleccion('e-nov'), tareas: lineas('e-tareas'),
-                  mecanicos: seleccion('e-per'), prioridad: document.getElementById('e-pri').value, km: document.getElementById('e-km').value.trim(),
+                  mecanicos: perSel.slice(), prioridad: document.getElementById('e-pri').value, km: document.getElementById('e-km').value.trim(),
                   descripcion: document.getElementById('e-desc').value.trim(), fuera_servicio: document.getElementById('e-fs').checked, req_id: form.reqId };
   if (!datos.interno) return mostrarError('Elegí la unidad');
   if (!datos.novedades.length && !datos.tareas.length) return mostrarError('Marcá al menos una novedad o escribí una tarea');
@@ -515,7 +599,7 @@ async function editar() {
 }
 async function guardarEdicion() {
   const o = D.ot, btn = document.getElementById('e-btn');
-  const mec = seleccion('e-per');
+  const mec = perSel.slice();
   if (!mec.length) return mostrarError('Asigná al menos una persona del taller');
   const datos = { quitar_tareas: seleccion('e-quitar'), agregar_novedades: seleccion('e-nov'), agregar_tareas: lineas('e-tareas'), mecanicos: mec,
                   prioridad: document.getElementById('e-pri').value, km: document.getElementById('e-km').value.trim(),
