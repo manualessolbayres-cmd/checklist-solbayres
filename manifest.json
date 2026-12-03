@@ -1,6 +1,6 @@
 {
-  "name": "Checklist Solbayres",
-  "short_name": "Checklist",
+  "name": "SIM Solbayres",
+  "short_name": "SIM",
   "description": "Checklist diario de unidades — Solbayres",
   "start_url": "/checklist-solbayres/index.html",
   "scope": "/checklist-solbayres/",

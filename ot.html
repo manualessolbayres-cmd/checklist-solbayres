@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orden de trabajo — Checklist Solbayres</title>
+<title>Orden de trabajo — SIM Solbayres</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -119,7 +119,7 @@ function hoja(d) {
   const chk = function (on) { return '<i>' + (on ? '✓' : '') + '</i>'; };
   return '<div class="hoja">' +
     '<div class="cab">' + ICONO +
-      '<div class="marca"><div class="l">Checklist <span>///</span> Solbayres</div><div class="s">Orden de trabajo · Mantenimiento de flota</div></div>' +
+      '<div class="marca"><div class="l">SIM <span>///</span> Solbayres</div><div class="s">Orden de trabajo · Mantenimiento de flota</div></div>' +
       '<div class="num"><div class="t">Orden N°</div><div class="n">' + esc(o.id) + '</div>' +
         '<div class="tags"><span class="tag ' + esc(o.prioridad) + '">Prioridad ' + esc(o.prioridad) + '</span><span class="tag">' + esc(TIPO[o.tipo] || o.tipo) + '</span>' +
         (o.estado !== 'abierta' ? '<span class="tag">' + esc(EST[o.estado]) + '</span>' : '') + '</div></div>' +
@@ -152,7 +152,7 @@ function hoja(d) {
         (o.fecha_cierre && cerrada ? '<b>' + esc(f(o.fecha_cierre)) + '</b>' : '<span class="linea-larga"></span>') + '</div>' +
     '</div>' +
     '<div class="firmas"><div class="firma">Mecánico</div><div class="firma">Jefe de turno</div><div class="firma">Recibe la unidad</div></div>' +
-    '<div class="pie"><span>Checklist Solbayres · ' + esc(o.id) + '</span><span>Impreso el ' + new Date().toLocaleDateString('es-AR') + ' por ' + esc(session.nombre) + '</span></div>' +
+    '<div class="pie"><span>SIM Solbayres · ' + esc(o.id) + '</span><span>Impreso el ' + new Date().toLocaleDateString('es-AR') + ' por ' + esc(session.nombre) + '</span></div>' +
   '</div>';
 }
 if (session) cargar();

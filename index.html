@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d1117">
-<title>Checklist — Solbayres</title>
+<title>SIM — Solbayres</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="SIM Solbayres">
+<meta name="application-name" content="SIM Solbayres">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -52,7 +54,7 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
 <div class="container">
 
   <div>
-    <div class="logo">Checklist <span>///</span> Solbayres</div>
+    <div class="logo">SIM <span>///</span> Solbayres</div>
     <div class="logo-sub">Control de flota</div>
     <div class="logo-divider"></div>
   </div>
@@ -69,7 +71,7 @@ body { display: flex; flex-direction: column; align-items: center; justify-conte
     <div id="user-badge"></div>
     <button type="button" class="link-pass" onclick="abrirPass()">Cambiar mi contraseña</button>
   </div>
-  <div class="footer">Solbayres · Checklist de unidades</div>
+  <div class="footer">SIM Solbayres · Control de flota</div>
 </div>
 
 <!-- Modal cambiar contraseña -->
@@ -105,14 +107,14 @@ const DISPONIBLE = {
 };
 
 const CARDS = [
+  { href: 'dashboard.html', icon: '🖥️', titulo: 'Pantalla de flota', desc: 'Todas las unidades listadas con su estado y gravedad', roles: ROLES_TODOS },
+  { href: 'ordenes.html', icon: '🛠️', titulo: 'Órdenes de trabajo', desc: 'Armá la OT desde la novedad, asignala al taller, imprimila y cerrala con el trabajo hecho', roles: ROLES_OT, primary: true },
   { href: 'checklist.html', icon: '✅', titulo: 'Hacer checklist', desc: 'Auditoría completa de una unidad desde el celular o la tablet', roles: ROLES_CARGAN, primary: true },
   { href: 'checklist.html?tipo=barrera', icon: '🚧', titulo: 'Chequeo de barrera', desc: 'Inspección rápida al ingreso o egreso: cabina, luces, carrocería y camión cargado', roles: ROLES_BARRERA, primary: true },
   { href: 'controles.html', icon: '📋', titulo: 'Controles', desc: 'Historial de checklists y chequeos. Corregí uno si te equivocaste', roles: ROLES_TODOS },
-  { href: 'dashboard.html', icon: '🖥️', titulo: 'Pantalla de flota', desc: 'Todas las unidades listadas con su estado y gravedad', roles: ROLES_TODOS },
-  { href: 'novedades.html', icon: '🔧', titulo: 'Novedades', desc: 'Fallas abiertas, reiteradas y su seguimiento', roles: ROLES_TODOS },
-  { href: 'ordenes.html', icon: '🛠️', titulo: 'Órdenes de trabajo', desc: 'Armá la OT desde la novedad, asignala al taller, imprimila y cerrala con el trabajo hecho', roles: ROLES_OT, primary: true },
-  { href: 'cargados.html', icon: '🚛', titulo: 'Camiones cargados', desc: 'Ingresos y egresos con camión cargado, por chofer y por unidad', roles: ROLES_STATS },
   { href: 'estadisticas.html', icon: '📈', titulo: 'Estadísticas', desc: 'Checklist y órdenes de trabajo: fallas, cumplimiento, tiempos del taller', roles: ROLES_STATS },
+  { href: 'novedades.html', icon: '🔧', titulo: 'Novedades', desc: 'Fallas abiertas, reiteradas y su seguimiento', roles: ROLES_TODOS },
+  { href: 'cargados.html', icon: '🚛', titulo: 'Camiones cargados', desc: 'Ingresos y egresos con camión cargado, por chofer y por unidad', roles: ROLES_STATS },
   { href: 'config.html', icon: '⚙️', titulo: 'Configuración', desc: 'Unidades, ítems, usuarios, personal del taller y estado de la base', roles: ['admin'] }
 ];
 

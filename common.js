@@ -1,5 +1,5 @@
 // ============================================================================
-//  CHECKLIST SOLBAYRES — Módulo común (se incluye en todas las páginas)
+//  SIM SOLBAYRES — Módulo común (se incluye en todas las páginas)
 //  La URL del backend está SOLO acá: al redeployar se cambia en un único lugar.
 // ============================================================================
 
