@@ -52,6 +52,9 @@ td.n { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size:
 td.tarea { width: 47%; }
 .it { font-weight: 600; }
 .ob { font-style: italic; color: #444; font-size: 9.5pt; margin-top: .8mm; }
+.ob.nov { font-style: normal; color: #111; }
+.ob.nov .q { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: .85em; letter-spacing: .08em; text-transform: uppercase; color: #666; margin-right: 1.2mm; }
+.ob.nov b { font-weight: 800; text-decoration: underline; text-decoration-thickness: 1.2px; text-underline-offset: 1.5px; }
 .mk { display: inline-block; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 7.5pt; letter-spacing: .06em; text-transform: uppercase; border-radius: 1mm; padding: 0 1.4mm; margin-left: 1mm; vertical-align: 1px; }
 .mk.roja { background: #d93a32; color: #fff; } .mk.naranja { background: #f0883e; color: #fff; } .mk.amarilla { background: #e3b341; color: #111; } .mk.nov { border: 1px solid #888; color: #444; }
 .lineas div { border-bottom: 1px solid #aaa; height: 6.5mm; }
@@ -70,7 +73,9 @@ td.tarea { width: 47%; }
 .pie { border-top: 2px solid #111; padding-top: 2mm; display: flex; flex-direction: column; gap: 1mm; }
 .pie-asig { display: flex; align-items: baseline; gap: 3mm; font-family: 'Barlow Condensed', sans-serif; text-transform: uppercase; }
 .pie-asig .k { font-weight: 700; font-size: 8pt; letter-spacing: .16em; color: #666; white-space: nowrap; }
-.pie-asig b { font-weight: 800; font-size: 13pt; letter-spacing: .03em; line-height: 1.15; }
+.pie-asig b { color: #111; font-weight: 800; font-size: 13pt; letter-spacing: .03em; line-height: 1.15; }
+.pie-asig .uni { margin-left: auto; display: flex; align-items: baseline; gap: 2mm; white-space: nowrap; padding-left: 4mm; border-left: 1.5px solid #111; }
+.pie-asig .uni b { font-size: 17pt; }
 .pie-dat { display: flex; justify-content: space-between; gap: 4mm; font-size: 8pt; color: #777; }
 
 /* Muchas tareas: se compacta en pasos para que todo entre en una hoja */
@@ -184,7 +189,7 @@ function hoja(d) {
     return '<tr><td class="n">' + (i + 1) + '</td><td class="tarea"><div class="it">' + esc(t.item) +
       (t.nov_id ? (t.gravedad ? '<span class="mk ' + esc(t.gravedad) + '">' + (t.critico ? 'Crítico' : esc(t.gravedad)) + '</span>' : '') + '<span class="mk nov">Novedad</span>' : '') + '</div>' +
       (t.categoria ? '<div class="ob" style="font-style:normal">' + esc(t.categoria) + '</div>' : '') +
-      (t.obs ? '<div class="ob">Auditor: "' + esc(t.obs) + '"</div>' : '') + '</td>' +
+      (t.obs ? '<div class="ob nov"><span class="q">Novedad del chequeo:</span><b>' + esc(t.obs) + '</b></div>' : '') + '</td>' +
       '<td>' + (cerrada && t.trabajo ? '<div class="hecho">' + esc(t.trabajo) + '</div>' : lineas(3)) + '</td></tr>';
   }).join('');
   const chk = function (on) { return '<i>' + (on ? '✓' : '') + '</i>'; };
@@ -222,8 +227,9 @@ function hoja(d) {
         (o.fecha_cierre && cerrada ? '<b>' + esc(f(o.fecha_cierre)) + '</b>' : '<span class="linea-larga"></span>') + '</div>' +
     '</div>' +
     '<div class="firmas"><div class="firma">Mecánico</div><div class="firma">Jefe de turno</div><div class="firma">Recibe la unidad</div></div>' +
-    '<div class="pie"><div class="pie-asig"><span class="k">Entregar a</span><b>' + esc(o.mecanicos_nombres || '—') + '</b></div>' +
-      '<div class="pie-dat"><span>SIM Solbayres · ' + esc(o.id) + ' · Unidad ' + esc(o.interno) + '</span><span>Impreso el ' + new Date().toLocaleDateString('es-AR') + ' por ' + esc(session.nombre) + '</span></div></div>' +
+    '<div class="pie"><div class="pie-asig"><span class="k">Entregar a</span><b>' + esc(o.mecanicos_nombres || '—') + '</b>' +
+      '<span class="uni"><span class="k">Unidad</span><b>' + esc(o.interno) + '</b></span></div>' +
+      '<div class="pie-dat"><span>SIM Solbayres · ' + esc(o.id) + '</span><span>Impreso el ' + new Date().toLocaleDateString('es-AR') + ' por ' + esc(session.nombre) + '</span></div></div>' +
   '</div></div>';
 }
 if (session) cargar();
