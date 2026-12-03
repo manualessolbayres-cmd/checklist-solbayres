@@ -122,8 +122,14 @@ const LOG_LBL = {
   alta_corregido: ['Alta (quitada por corrección)', 'var(--muted)'],
   alta_reincidencia_corregido: ['Alta por reincidencia (quitada por corrección)', 'var(--muted)'],
   reiteracion_corregido: ['Reporte (quitado por corrección)', 'var(--muted)'],
-  reporte_mismo_dia_corregido: ['Reporte del mismo día (quitado por corrección)', 'var(--muted)']
+  reporte_mismo_dia_corregido: ['Reporte del mismo día (quitado por corrección)', 'var(--muted)'],
+  ot: ['Pasó a una orden de trabajo', '#79c0ff'],
+  ot_quitada: ['Se quitó de la orden de trabajo', 'var(--muted)'],
+  ot_anulada: ['Orden de trabajo anulada', 'var(--muted)']
 };
+const puedeOT = session && ROLES_OT.indexOf(session.rol) > -1;
+const OT_EST = { abierta: 'Abierta', en_curso: 'En curso', esperando_repuesto: 'Esperando repuesto', cerrada: 'Cerrada', anulada: 'Anulada' };
+function otAbierta(n) { return n.ot_id && ['abierta', 'en_curso', 'esperando_repuesto'].indexOf(n.ot_estado) > -1; }
 
 function f(fh) { return fh ? fh.slice(8, 10) + '/' + fh.slice(5, 7) + '/' + fh.slice(2, 4) + ' ' + fh.slice(11, 16) : '—'; }
 function diasDesde(fh, hasta) {
@@ -172,7 +178,8 @@ function render() {
         (resuelta ? '<span class="badge b-verde">Resuelta</span>' : '<span class="badge b-' + esc(n.gravedad) + '">' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>') +
         (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
         (n.reincide_de ? '<span class="badge b-gold">Reincidencia</span>' : '') +
-        (!resuelta ? '<span class="badge">' + EST_LBL[n.estado] + '</span>' : '') +
+        (!resuelta && !otAbierta(n) ? '<span class="badge">' + EST_LBL[n.estado] + '</span>' : '') +
+        (n.ot_id && (otAbierta(n) || resuelta) ? '<span class="badge" style="color:#79c0ff;border-color:rgba(121,192,255,.5)">🔧 ' + esc(n.ot_id) + (otAbierta(n) ? ' · ' + esc(OT_EST[n.ot_estado]) : '') + '</span>' : '') +
       '</div>' +
       ((resuelta ? n.comentario_resolucion : n.ultima_obs) ? '<div class="c-obs">' + (resuelta ? '✔ ' : '"') + esc(resuelta ? n.comentario_resolucion : n.ultima_obs) + (resuelta ? '' : '"') + '</div>' : '') +
     '</button>';
@@ -194,12 +201,17 @@ async function abrir(id) {
         (l.detalle && l.tipo !== 'visto_ok' ? '<div class="tl-d">' + esc(l.detalle) + '</div>' : '') + '</div>';
     }).join('');
     let acciones = '';
-    if (puedeCerrar && !resuelta) {
+    if (otAbierta(n)) {
+      acciones = '<div class="acciones"><div class="muted" style="font-size:14px">🔧 Está en la <b style="color:#79c0ff">' + esc(n.ot_id) + '</b> (' + esc(OT_EST[n.ot_estado]) + '): se resuelve sola al cerrar la orden de trabajo.</div>' +
+        (puedeOT ? '<div class="row"><a class="btn btn-sec" style="text-align:center;text-decoration:none" href="ordenes.html?id=' + encodeURIComponent(n.ot_id) + '">Ver ' + esc(n.ot_id) + '</a></div>' : '') + '</div>';
+    } else if (puedeCerrar && !resuelta) {
       acciones = '<div class="acciones"><div class="field"><label for="a-com">Comentario (obligatorio para resolver)</label>' +
         '<textarea id="a-com" rows="2" maxlength="500" placeholder="Qué se hizo / en qué está"></textarea></div>' +
         '<div class="error-msg" id="a-err"></div><div class="row">' +
         (n.estado !== 'en_curso' ? '<button class="btn btn-curso" onclick="cambiar(\'' + esc(n.id) + '\',\'en_curso\')">En curso</button>' : '') +
-        '<button class="btn btn-res" onclick="cambiar(\'' + esc(n.id) + '\',\'resuelta\')">✔ Resolver</button></div></div>';
+        '<button class="btn btn-res" onclick="cambiar(\'' + esc(n.id) + '\',\'resuelta\')">✔ Resolver</button></div>' +
+        (puedeOT ? '<div class="row"><a class="btn btn-sec" style="text-align:center;text-decoration:none;color:#79c0ff;border-color:rgba(121,192,255,.5)" href="ordenes.html?nueva=1&interno=' + encodeURIComponent(n.interno) + '&nov=' + encodeURIComponent(n.id) + '">🔧 Armar orden de trabajo</a></div>' : '') +
+        '</div>';
     }
     det.innerHTML =
       '<div class="det-head"><div class="c-int">' + esc(n.interno) + '</div><div style="flex:1"><div style="font-weight:600;font-size:16px">' + esc(n.item) + '</div>' +

@@ -23,6 +23,7 @@ const ROLES_CARGAN  = ['auditor', 'jefe_turno', 'jefe', 'gerente', 'admin'];
 const ROLES_BARRERA = ['chequeador', 'auditor', 'jefe_turno', 'jefe', 'gerente', 'admin'];
 const ROLES_CIERRAN = ['administrativo', 'jefe_turno', 'jefe', 'gerente', 'admin'];
 const ROLES_STATS   = ['jefe_turno', 'jefe', 'gerente', 'admin'];
+const ROLES_OT      = ['administrativo', 'jefe_turno', 'jefe', 'gerente', 'admin'];   // órdenes de trabajo
 const ROLES_TODOS   = Object.keys(ROL_LABEL);
 
 // ── Sesión (localStorage: sobrevive al cerrar la PWA en el celular) ─────────

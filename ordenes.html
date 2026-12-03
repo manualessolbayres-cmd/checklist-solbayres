@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Órdenes de trabajo — Checklist Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1150px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 10px; }
+.resumen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rk { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.rk b { font-family: var(--cond); font-size: 28px; font-weight: 800; line-height: 1; display: block; }
+.rk span { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.rk.amarilla b { color: var(--amarilla); } .rk.gold b { color: var(--gold); } .rk.naranja b { color: var(--naranja); } .rk.taller b { color: #79c0ff; }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bar input, .bar select { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 7px 10px; outline: none; }
+.bar input[type=date] { color-scheme: dark; }
+.bar input[type=search] { width: 130px; }
+.bar input:focus, .bar select:focus { border-color: var(--gold); }
+.bar .sp { flex: 1; }
+.cnt { font-size: 13px; color: var(--muted); }
+.lista { display: flex; flex-direction: column; gap: 5px; }
+.ot { display: grid; grid-template-columns: 92px 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; background: var(--bg2);
+  border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 9px; cursor: pointer; text-align: left; color: var(--text); font-family: inherit; width: 100%; }
+.ot:hover { border-color: #3b4558; border-left-color: var(--c); }
+.ot.urgente { --c: var(--danger); } .ot.alta { --c: var(--naranja); } .ot.normal { --c: var(--gold); }
+.ot.cerrada { --c: var(--success); opacity: .9; } .ot.anulada { --c: #4b5567; opacity: .7; }
+.o-num { font-family: var(--cond); font-weight: 800; font-size: 15px; letter-spacing: .03em; line-height: 1.2; }
+.o-num small { display: block; font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: 0; }
+.o-int { font-family: var(--cond); font-size: 24px; font-weight: 800; }
+.o-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.o-tareas { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; font-size: 14px; }
+.o-meta { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.b-taller { background: rgba(121,192,255,.12); color: #79c0ff; border: 1px solid rgba(121,192,255,.4); }
+.dias { font-family: var(--cond); font-weight: 700; font-size: 13px; color: var(--muted); }
+/* Modales */
+.modal.ot-m { max-width: 760px; width: 100%; max-height: 92dvh; overflow-y: auto; gap: 14px; }
+.modal.ot-m > * { flex-shrink: 0; }
+#q-per { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 8px 10px; outline: none; }
+#q-per:focus { border-color: var(--gold); }
+.d-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.d-head .o-int { font-size: 38px; line-height: 1; }
+.d-num { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .03em; }
+.info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.info { background: var(--bg3); border-radius: 9px; padding: 9px 12px; min-width: 0; }
+.info .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.info .v { font-size: 14px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
+.sec { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tareas { display: flex; flex-direction: column; gap: 8px; }
+.tarea { background: var(--bg3); border: 1px solid var(--border); border-left: 4px solid var(--c, #4b5567); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tarea.roja { --c: var(--danger); } .tarea.naranja { --c: var(--naranja); } .tarea.amarilla { --c: var(--amarilla); }
+.t-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.t-id { font-family: var(--cond); font-weight: 800; color: var(--muted); }
+.t-item { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.t-obs { font-style: italic; color: #c9d1d9; font-size: 13px; overflow-wrap: anywhere; }
+.t-trab { font-size: 13px; background: rgba(63,185,80,.08); border: 1px solid rgba(63,185,80,.3); border-radius: 7px; padding: 7px 10px; overflow-wrap: anywhere; }
+.t-trab b { color: var(--success); }
+.tarea textarea, .tarea input { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 8px 10px; outline: none; resize: vertical; }
+.tarea textarea:focus { border-color: var(--gold); }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.acciones .btn { padding: 9px 14px; font-size: 14px; }
+.log { display: flex; flex-direction: column; gap: 6px; }
+.log div { border-left: 3px solid var(--border); padding: 3px 10px; font-size: 13px; }
+.log .m { color: var(--muted); font-size: 12px; }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--gold); }
+.lista-chk { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; padding: 6px; }
+.lista-chk label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 8px; border-radius: 7px; cursor: pointer; font-size: 14px; }
+.lista-chk label:hover { background: var(--bg3); }
+.lista-chk label.dis { opacity: .5; cursor: default; }
+.lista-chk input { margin-top: 2px; width: 17px; height: 17px; accent-color: var(--gold); flex: none; }
+.lista-chk .sub { display: block; color: var(--muted); font-size: 12px; font-style: italic; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg { display: flex; gap: 6px; }
+.seg button { flex: 1; padding: 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg2); color: var(--text); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.seg button.on { background: var(--gold); color: #0d1117; border-color: var(--gold); }
+.falta { border-color: var(--danger) !important; }
+.icon-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 11px; cursor: pointer; font-family: var(--cond); font-size: 13px; font-weight: 700; }
+.icon-btn:hover { border-color: var(--gold); color: var(--gold); }
+.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.field textarea { resize: vertical; }
+@media (max-width: 700px) {
+  .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ot { grid-template-columns: 84px 52px minmax(0, 1fr); gap: 10px; }
+  .o-num { white-space: nowrap; font-size: 14px; }
+  .topbar-title { font-size: 18px; }
+  .o-tags { grid-column: 1 / -1; justify-content: flex-start; }
+  .info-grid, .dos { grid-template-columns: 1fr 1fr; }
+  .bar input[type=search] { flex: 1; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Órdenes de <span>trabajo</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="resumen" id="resumen"></div>
+  <div class="bar">
+    <div class="chips" id="f-estado">
+      <button class="chip on" data-v="abiertas">Abiertas</button>
+      <button class="chip" data-v="cerrada">Cerradas</button>
+      <button class="chip" data-v="anulada">Anuladas</button>
+      <button class="chip" data-v="todas">Todas</button>
+    </div>
+    <div class="sp"></div>
+    <button type="button" class="btn btn-primary" onclick="nuevaOT()">+ Nueva OT</button>
+  </div>
+  <div class="bar">
+    <input type="search" id="f-int" placeholder="Interno…" inputmode="numeric">
+    <select id="f-tipo"><option value="">Todos los tipos</option></select>
+    <select id="f-mec"><option value="">Todo el personal</option></select>
+    <span class="cnt" id="f-fechas-l" style="display:none">Creadas</span>
+    <input type="date" id="f-desde" style="display:none"><input type="date" id="f-hasta" style="display:none">
+    <div class="sp"></div>
+    <div class="cnt" id="cnt"></div>
+  </div>
+  <div class="lista" id="lista"><div class="loading"><div class="spinner"></div>Cargando órdenes…</div></div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if (event.target === this) cerrarModal()">
+  <div class="modal ot-m" id="m"></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_OT, 'Órdenes de trabajo');
+const params = new URLSearchParams(location.search);
+const EST_LBL = { abierta: 'Abierta', en_curso: 'En curso', esperando_repuesto: 'Esperando repuesto', cerrada: 'Cerrada', anulada: 'Anulada' };
+const EST_CLS = { abierta: 'b-amarilla', en_curso: 'b-gold', esperando_repuesto: 'b-naranja', cerrada: 'b-verde', anulada: '' };
+const PRI_LBL = { urgente: 'Urgente', alta: 'Alta', normal: 'Normal' };
+const PRI_CLS = { urgente: 'critico', alta: 'b-naranja', normal: '' };
+const TIPO_LBL = { correctivo: 'Correctivo', service: 'Service', preventivo: 'Preventivo', particular: 'Trabajo particular' };
+const ABIERTAS = ['abierta', 'en_curso', 'esperando_repuesto'];
+let PER = null, L = null, estado = 'abiertas', D = null, form = null;
+
+function fh(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—'; }
+function fd(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4) : '—'; }
+function badge(cls, txt) { return '<span class="badge ' + cls + '">' + esc(txt) + '</span>'; }
+function diasTxt(d) { return d === null || d === undefined ? '' : d === 0 ? 'hoy' : d === 1 ? '1 día' : d + ' días'; }
+
+document.getElementById('f-tipo').innerHTML += Object.keys(TIPO_LBL).map(function (k) { return '<option value="' + k + '">' + TIPO_LBL[k] + '</option>'; }).join('');
+
+async function cargar() {
+  const lst = document.getElementById('lista');
+  try {
+    if (!PER) {
+      PER = await api('personal', {}, { retry: true });
+      document.getElementById('f-mec').innerHTML = '<option value="">Todo el personal</option>' + PER.personal.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nombre) + '</option>'; }).join('');
+    }
+    L = await api('ots', { estado: estado, interno: document.getElementById('f-int').value.trim(), tipo: document.getElementById('f-tipo').value,
+                           mecanico: document.getElementById('f-mec').value, desde: document.getElementById('f-desde').value, hasta: document.getElementById('f-hasta').value }, { retry: true });
+    render();
+  } catch (e) { lst.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+}
+
+function render() {
+  const r = L.resumen;
+  document.getElementById('resumen').innerHTML =
+    '<div class="rk amarilla"><b>' + r.abierta + '</b><span>Abiertas</span></div>' +
+    '<div class="rk gold"><b>' + r.en_curso + '</b><span>En curso</span></div>' +
+    '<div class="rk naranja"><b>' + r.esperando_repuesto + '</b><span>Esperando repuesto</span></div>' +
+    '<div class="rk taller"><b>' + L.ots.filter(function (o) { return ABIERTAS.indexOf(o.estado) > -1 && o.fuera_servicio; }).length + '</b><span>Unidades en taller' + (estado === 'abiertas' ? '' : ' (en la lista)') + '</span></div>';
+  document.getElementById('cnt').textContent = L.total + (L.total === 1 ? ' orden' : ' órdenes') + (L.total > L.ots.length ? ' (se muestran ' + L.ots.length + ')' : '');
+  document.getElementById('lista').innerHTML = L.ots.map(function (o) {
+    const abierta = ABIERTAS.indexOf(o.estado) > -1;
+    return '<button type="button" class="ot ' + (abierta ? esc(o.prioridad) : esc(o.estado)) + '" onclick="abrir(\'' + esc(o.id) + '\')">' +
+      '<div class="o-num">' + esc(o.id) + '<small>' + esc(fd(o.fecha_alta)) + '</small></div>' +
+      '<div class="o-int">' + esc(o.interno) + '</div>' +
+      '<div class="o-info"><div class="o-tareas">' + esc(o.resumen_tareas || o.descripcion || '') + (o.tareas > 4 ? ' <span class="muted">+' + (o.tareas - 4) + '</span>' : '') + '</div>' +
+        '<div class="o-meta">' + esc(TIPO_LBL[o.tipo] || o.tipo) + ' · ' + esc(o.familia) + ' · 🔧 ' + esc(o.mecanicos_nombres) +
+          (o.estado === 'cerrada' ? ' · ' + (o.taller === 'externo' ? 'Proveedor: ' + esc(o.proveedor) : 'Taller propio') : '') + '</div></div>' +
+      '<div class="o-tags">' + (abierta ? badge(PRI_CLS[o.prioridad], PRI_LBL[o.prioridad]) : '') + badge(EST_CLS[o.estado], EST_LBL[o.estado]) +
+        (abierta && o.fuera_servicio ? badge('b-taller', '🔧 En taller') : '') +
+        '<span class="dias">' + (abierta ? diasTxt(o.dias) : (o.estado === 'cerrada' ? 'en ' + diasTxt(o.dias) : '')) + '</span></div>' +
+    '</button>';
+  }).join('') || '<div class="empty">' + (estado === 'abiertas' ? 'No hay órdenes abiertas 👌' : 'No hay órdenes con este filtro') + '</div>';
+}
+
+// ── Detalle ─────────────────────────────────────────────
+function mostrarModal(html) { document.getElementById('m').innerHTML = html; document.getElementById('modal').classList.add('show'); }
+function cerrarModal() {
+  document.getElementById('modal').classList.remove('show'); form = null;
+  if (params.has('id') || params.has('nueva')) history.replaceState(null, '', 'ordenes.html');
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarModal(); });
+
+async function abrir(id) {
+  mostrarModal('<div class="loading"><div class="spinner"></div>Cargando ' + esc(id) + '…</div>');
+  try { D = await api('otDetalle', { id: id }, { retry: true }); pintarDetalle(); }
+  catch (e) { mostrarModal('<div class="error-msg show">' + esc(e.message) + '</div><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>'); }
+}
+
+function tareaHtml(t, conTrabajo) {
+  return '<div class="tarea ' + esc(t.gravedad || '') + '">' +
+    '<div class="t-top"><span class="t-id">' + esc(t.id) + '</span><span class="t-item">' + esc(t.item) + '</span>' +
+      (t.nov_id ? (t.critico ? badge('critico', 'Crítico') : '') + (t.gravedad ? badge('b-' + t.gravedad, t.reportes + (t.reportes === 1 ? ' reporte' : ' reportes')) : '') + badge('', 'Novedad')
+                : badge('', 'Tarea')) + '</div>' +
+    (t.categoria ? '<div class="muted" style="font-size:12px">' + esc(t.categoria) + '</div>' : '') +
+    (t.obs ? '<div class="t-obs">"' + esc(t.obs) + '"</div>' : '') +
+    (conTrabajo && t.trabajo ? '<div class="t-trab"><b>✓ Trabajo realizado:</b> ' + esc(t.trabajo) + '</div>' : '') +
+  '</div>';
+}
+
+function pintarDetalle() {
+  const o = D.ot, abierta = ABIERTAS.indexOf(o.estado) > -1;
+  const sig = { abierta: [['en_curso', '▶ Pasar a En curso']], en_curso: [['esperando_repuesto', '⏸ Esperando repuesto'], ['abierta', '↩ Volver a Abierta']], esperando_repuesto: [['en_curso', '▶ Retomar (En curso)']] }[o.estado] || [];
+  mostrarModal(
+    '<div class="d-head"><div class="o-int">' + esc(o.interno) + '</div>' +
+      '<div style="flex:1;min-width:200px"><div class="d-num">' + esc(o.id) + ' · ' + esc(TIPO_LBL[o.tipo] || o.tipo) + '</div>' +
+      '<div class="muted" style="font-size:13px">' + esc([o.familia, o.modelo, o.dominio].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (abierta ? badge(PRI_CLS[o.prioridad], PRI_LBL[o.prioridad]) : '') + badge(EST_CLS[o.estado], EST_LBL[o.estado]) +
+        (abierta && o.fuera_servicio ? badge('b-taller', '🔧 En taller') : '') + '</div>' +
+      '<button class="icon-btn" onclick="cerrarModal()" style="margin-left:auto">✕</button></div>' +
+    '<div class="info-grid">' +
+      '<div class="info"><div class="k">Creada</div><div class="v">' + esc(fh(o.fecha_alta)) + '</div><div class="muted" style="font-size:12px">' + esc(o.creado_por) + '</div></div>' +
+      '<div class="info" style="grid-column:span 2"><div class="k">Asignada a</div><div class="v">' + esc(o.mecanicos_nombres) + '</div></div>' +
+      '<div class="info"><div class="k">Inicio</div><div class="v">' + esc(fh(o.fecha_inicio)) + '</div></div>' +
+      '<div class="info"><div class="k">' + (o.estado === 'anulada' ? 'Anulada' : 'Cierre') + '</div><div class="v">' + esc(fh(o.fecha_cierre)) + '</div>' + (o.cerrado_por ? '<div class="muted" style="font-size:12px">' + esc(o.cerrado_por) + '</div>' : '') + '</div>' +
+      '<div class="info"><div class="k">Km</div><div class="v">' + esc(o.km || '—') + '</div></div>' +
+      (o.estado === 'cerrada' ? '<div class="info" style="grid-column:1/-1"><div class="k">Dónde se hizo</div><div class="v">' + (o.taller === 'externo' ? 'Proveedor externo: ' + esc(o.proveedor) : 'Taller propio') + '</div></div>' : '') +
+    '</div>' +
+    (o.descripcion ? '<div class="info"><div class="k">Descripción</div><div class="v" style="font-weight:500">' + esc(o.descripcion) + '</div></div>' : '') +
+    (o.estado === 'anulada' ? '<div class="info" style="border:1px solid rgba(248,81,73,.4)"><div class="k" style="color:var(--danger)">Motivo de anulación</div><div class="v" style="font-weight:500">' + esc(o.motivo_anulacion) + '</div></div>' : '') +
+    (o.obs_cierre ? '<div class="info"><div class="k">Observaciones del cierre</div><div class="v" style="font-weight:500">' + esc(o.obs_cierre) + '</div></div>' : '') +
+    '<div class="sec">Tareas (' + D.tareas.length + ')</div><div class="tareas">' + D.tareas.map(function (t) { return tareaHtml(t, true); }).join('') + '</div>' +
+    '<div class="acciones">' +
+      '<a class="btn btn-sec" href="ot.html?id=' + encodeURIComponent(o.id) + '&imprimir=1" target="_blank" rel="noopener">🖨 Imprimir</a>' +
+      (abierta ? sig.map(function (s) { return '<button type="button" class="btn btn-sec" onclick="cambiarEstado(\'' + s[0] + '\')">' + s[1] + '</button>'; }).join('') +
+        '<button type="button" class="btn btn-sec" onclick="editar()">✏️ Editar</button>' +
+        '<button type="button" class="btn btn-ghost" onclick="anular()">✕ Anular</button>' +
+        '<button type="button" class="btn btn-primary" style="margin-left:auto" onclick="cerrarOT()">✓ Cerrar OT</button>' : '') +
+    '</div>' +
+    '<div class="sec">Historial</div><div class="log">' + D.log.map(function (l) {
+      return '<div><b>' + esc({ creada: 'Creada', editada: 'Editada', estado: 'Estado', cerrada: 'Cerrada', anulada: 'Anulada' }[l.accion] || l.accion) + '</b> · ' + esc(l.detalle.replace(/ \[[^\]]+\]$/, '')) +
+        '<div class="m">' + esc(fh(l.fecha_hora)) + ' · ' + esc(l.usuario_nombre) + '</div></div>';
+    }).join('') + '</div>');
+}
+
+async function cambiarEstado(est) {
+  const com = est === 'esperando_repuesto' ? window.prompt('¿Qué repuesto falta? (opcional)') : '';
+  if (com === null) return;
+  try { await api('otEstado', { id: D.ot.id, estado: est, comentario: com || '' }); toast(D.ot.id + ': ' + EST_LBL[est], 'ok'); await abrir(D.ot.id); cargar(); }
+  catch (e) { toast(e.message, 'fail'); }
+}
+
+// ── Formularios ─────────────────────────────────────────
+function personalHtml(sel) {
+  if (!PER.personal.length) return '<div class="error-msg show">No hay personal cargado. El administrador lo carga en Configuración → Personal.</div>';
+  return '<input type="search" id="q-per" placeholder="Buscar persona…" style="margin-bottom:6px">' +
+    '<div class="lista-chk" id="l-per">' + PER.personal.map(function (x) {
+      return '<label data-q="' + esc((x.nombre + ' ' + x.especialidad + ' ' + x.legajo).toLowerCase()) + '"><input type="checkbox" class="e-per" value="' + esc(x.id) + '"' + (sel.indexOf(x.id) > -1 ? ' checked' : '') + '>' +
+        '<span>' + esc(x.nombre) + '<span class="sub" style="font-style:normal">' + esc(x.especialidad) + (x.legajo ? ' · legajo ' + esc(x.legajo) : '') + '</span></span></label>';
+    }).join('') + '</div>';
+}
+function activarBuscaPersonal() {
+  const q = document.getElementById('q-per'); if (!q) return;
+  q.addEventListener('input', function () {
+    const t = this.value.trim().toLowerCase();
+    document.querySelectorAll('#l-per label').forEach(function (l) { l.style.display = !t || l.dataset.q.indexOf(t) > -1 ? '' : 'none'; });
+  });
+}
+function novedadesHtml(lista, sel, otActual) {
+  if (!lista.length) return '<div class="muted" style="font-size:13px">La unidad no tiene novedades abiertas.</div>';
+  return '<div class="lista-chk">' + lista.map(function (n) {
+    const enOtra = n.ot_id && n.ot_id !== otActual;
+    return '<label class="' + (enOtra ? 'dis' : '') + '"><input type="checkbox" class="e-nov" value="' + esc(n.id) + '"' + (sel.indexOf(n.id) > -1 && !enOtra ? ' checked' : '') + (enOtra ? ' disabled' : '') + '>' +
+      '<span><span class="dot g-' + esc(n.gravedad) + '" style="display:inline-block;margin-right:6px"></span>' + esc(n.item) + (n.critico ? ' ' + badge('critico', 'Crítico') : '') +
+      ' <span class="muted" style="font-size:12px">' + n.reportes + (n.reportes === 1 ? ' rep.' : ' rep.') + '</span>' + (enOtra ? ' ' + badge('', 'En ' + n.ot_id) : '') +
+      (n.ultima_obs ? '<span class="sub">"' + esc(n.ultima_obs) + '"</span>' : '') + '</span></label>';
+  }).join('') + '</div>';
+}
+function errHtml() { return '<div class="error-msg" id="e-err"></div>'; }
+function mostrarError(msg) { const e = document.getElementById('e-err'); e.textContent = msg; e.classList.add('show'); e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function seleccion(cls) { return Array.from(document.querySelectorAll('.' + cls + ':checked')).map(function (x) { return x.value; }); }
+function lineas(id) { return document.getElementById(id).value.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 3; }); }
+
+// Nueva OT (desde la novedad: ?nueva=1&interno=3001&nov=NV-...)
+function nuevaOT(interno, novSel) {
+  form = { tipo: 'nueva', reqId: nuevoReqId(), novSel: novSel || [] };
+  mostrarModal('<h3>Nueva orden de trabajo</h3>' +
+    '<div class="dos"><div class="field"><label>Unidad</label><input id="e-int" list="l-uni" inputmode="numeric" placeholder="Interno" value="' + esc(interno || '') + '" autocomplete="off">' +
+      '<datalist id="l-uni">' + PER.unidades.map(function (u) { return '<option value="' + esc(u.interno) + '">' + esc(u.familia + (u.dominio ? ' · ' + u.dominio : '')) + '</option>'; }).join('') + '</datalist>' +
+      '<div class="hint" id="e-uni-desc"></div></div>' +
+      '<div class="field"><label>Tipo</label><select id="e-tipo">' + Object.keys(TIPO_LBL).map(function (k) { return '<option value="' + k + '">' + TIPO_LBL[k] + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="sec">Novedades de la unidad</div><div id="e-novs"><div class="muted" style="font-size:13px">Elegí la unidad para ver sus novedades abiertas.</div></div>' +
+    '<div class="field"><label>Otras tareas (una por renglón)</label><textarea id="e-tareas" rows="3" placeholder="Ej.: Service 20.000 km&#10;Cambio de filtros"></textarea>' +
+      '<div class="hint">Para services, preventivos o trabajos que no salen de una novedad.</div></div>' +
+    '<div class="sec">Asignar a</div>' + personalHtml([]) +
+    '<div class="dos"><div class="field"><label>Prioridad</label><select id="e-pri"><option value="">Automática (según gravedad)</option><option value="urgente">Urgente</option><option value="alta">Alta</option><option value="normal">Normal</option></select></div>' +
+      '<div class="field"><label>Km (opcional)</label><input id="e-km" inputmode="numeric"></div></div>' +
+    '<div class="field"><label>Descripción / indicaciones (opcional)</label><textarea id="e-desc" rows="2" maxlength="500"></textarea></div>' +
+    '<label class="chk"><input type="checkbox" id="e-fs" checked> La unidad queda en taller (fuera de servicio)</label>' +
+    errHtml() +
+    '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button type="button" class="btn btn-primary" id="e-btn" onclick="crear()">Crear OT</button></div>');
+  activarBuscaPersonal();
+  const inp = document.getElementById('e-int');
+  let tm;
+  inp.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(cargarNovedadesUnidad, 350); });
+  if (interno) cargarNovedadesUnidad(); else if (window.innerWidth > 600) inp.focus();
+}
+async function cargarNovedadesUnidad() {
+  const interno = document.getElementById('e-int').value.trim();
+  const u = PER.unidades.filter(function (x) { return x.interno === interno; })[0];
+  const box = document.getElementById('e-novs');
+  document.getElementById('e-uni-desc').textContent = u ? [u.familia, u.modelo, u.dominio].filter(Boolean).join(' · ') : (interno ? 'No encuentro esa unidad' : '');
+  if (!u) { box.innerHTML = '<div class="muted" style="font-size:13px">Elegí la unidad para ver sus novedades abiertas.</div>'; return; }
+  box.innerHTML = '<div class="loading" style="padding:10px"><div class="spinner"></div>Buscando novedades…</div>';
+  try {
+    const l = await api('novedades', { estado: 'abiertas', interno: interno }, { retry: true });
+    if (document.getElementById('e-int').value.trim() !== interno) return;
+    box.innerHTML = novedadesHtml(l, form.novSel, '');
+    const sinOT = l.filter(function (n) { return !n.ot_id; });
+    if (form.novSel.length && sinOT.some(function (n) { return form.novSel.indexOf(n.id) > -1; })) document.getElementById('e-tipo').value = 'correctivo';
+  } catch (e) { box.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+}
+async function crear() {
+  const btn = document.getElementById('e-btn');
+  const datos = { interno: document.getElementById('e-int').value.trim(), tipo: document.getElementById('e-tipo').value, novedades: seleccion('e-nov'), tareas: lineas('e-tareas'),
+                  mecanicos: seleccion('e-per'), prioridad: document.getElementById('e-pri').value, km: document.getElementById('e-km').value.trim(),
+                  descripcion: document.getElementById('e-desc').value.trim(), fuera_servicio: document.getElementById('e-fs').checked, req_id: form.reqId };
+  if (!datos.interno) return mostrarError('Elegí la unidad');
+  if (!datos.novedades.length && !datos.tareas.length) return mostrarError('Marcá al menos una novedad o escribí una tarea');
+  if (!datos.mecanicos.length) return mostrarError('Asigná al menos una persona del taller');
+  btn.disabled = true; btn.textContent = 'Creando…';
+  try {
+    const r = await api('otCrear', { datos: JSON.stringify(datos) }, { retry: true });
+    toast(r.id + ' creada' + (datos.novedades.length ? ' · ' + datos.novedades.length + (datos.novedades.length === 1 ? ' novedad en curso' : ' novedades en curso') : ''), 'ok');
+    cargar();
+    await abrir(r.id);
+  } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = 'Crear OT'; }
+}
+
+// Editar
+async function editar() {
+  const o = D.ot;
+  form = { tipo: 'editar' };
+  mostrarModal('<h3>Editar ' + esc(o.id) + ' · unidad ' + esc(o.interno) + '</h3>' +
+    '<div class="sec">Tareas actuales</div><div class="lista-chk">' + D.tareas.map(function (t) {
+      return '<label><input type="checkbox" class="e-quitar" value="' + esc(t.id) + '"><span><b>' + esc(t.id) + '</b> ' + esc(t.item) + (t.nov_id ? ' ' + badge('', 'Novedad') : '') + '<span class="sub" style="font-style:normal">Marcá para quitarla' + (t.nov_id ? ' (la novedad vuelve a pendiente)' : '') + '</span></span></label>';
+    }).join('') + '</div>' +
+    '<div class="sec">Agregar novedades de la unidad</div><div id="e-novs"><div class="loading" style="padding:10px"><div class="spinner"></div>Buscando novedades…</div></div>' +
+    '<div class="field"><label>Agregar tareas (una por renglón)</label><textarea id="e-tareas" rows="2"></textarea></div>' +
+    '<div class="sec">Asignada a</div>' + personalHtml(o.mecanicos) +
+    '<div class="dos"><div class="field"><label>Prioridad</label><select id="e-pri">' + ['urgente', 'alta', 'normal'].map(function (p) { return '<option value="' + p + '"' + (p === o.prioridad ? ' selected' : '') + '>' + PRI_LBL[p] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Km</label><input id="e-km" inputmode="numeric" value="' + esc(o.km || '') + '"></div></div>' +
+    '<div class="field"><label>Descripción / indicaciones</label><textarea id="e-desc" rows="2" maxlength="500">' + esc(o.descripcion || '') + '</textarea></div>' +
+    '<label class="chk"><input type="checkbox" id="e-fs"' + (o.fuera_servicio ? ' checked' : '') + '> La unidad queda en taller (fuera de servicio)</label>' +
+    errHtml() +
+    '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="abrir(\'' + esc(o.id) + '\')">Volver</button><button type="button" class="btn btn-primary" id="e-btn" onclick="guardarEdicion()">Guardar cambios</button></div>');
+  activarBuscaPersonal();
+  try {
+    const l = await api('novedades', { estado: 'abiertas', interno: o.interno }, { retry: true });
+    const fuera = l.filter(function (n) { return n.ot_id !== o.id; });
+    document.getElementById('e-novs').innerHTML = fuera.length ? novedadesHtml(fuera, [], o.id) : '<div class="muted" style="font-size:13px">No hay otras novedades abiertas en la unidad.</div>';
+  } catch (e) { document.getElementById('e-novs').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+}
+async function guardarEdicion() {
+  const o = D.ot, btn = document.getElementById('e-btn');
+  const mec = seleccion('e-per');
+  if (!mec.length) return mostrarError('Asigná al menos una persona del taller');
+  const datos = { quitar_tareas: seleccion('e-quitar'), agregar_novedades: seleccion('e-nov'), agregar_tareas: lineas('e-tareas'), mecanicos: mec,
+                  prioridad: document.getElementById('e-pri').value, km: document.getElementById('e-km').value.trim(),
+                  descripcion: document.getElementById('e-desc').value.trim(), fuera_servicio: document.getElementById('e-fs').checked };
+  if (datos.quitar_tareas.length === D.tareas.length && !datos.agregar_novedades.length && !datos.agregar_tareas.length) return mostrarError('No podés quitar todas las tareas. Si la orden ya no hace falta, anulala.');
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try { const r = await api('otEditar', { id: o.id, datos: JSON.stringify(datos) }); toast(o.id + ': ' + r.cambios.length + (r.cambios.length === 1 ? ' cambio' : ' cambios'), 'ok'); cargar(); await abrir(o.id); }
+  catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = 'Guardar cambios'; }
+}
+
+// Cerrar con el trabajo hecho
+function cerrarOT() {
+  const o = D.ot;
+  const novs = D.tareas.filter(function (t) { return t.nov_id && (t.nov_estado === 'pendiente' || t.nov_estado === 'en_curso'); }).length;
+  form = { tipo: 'cerrar', taller: '' };
+  mostrarModal('<h3>Cerrar ' + esc(o.id) + ' · unidad ' + esc(o.interno) + '</h3>' +
+    '<div class="sec">¿Dónde se hizo?</div>' +
+    '<div class="seg" id="e-taller"><button type="button" data-v="propio">Taller propio</button><button type="button" data-v="externo">Proveedor externo</button></div>' +
+    '<div class="field" id="e-prov-w" style="display:none"><label>Proveedor</label><input id="e-prov" maxlength="100" placeholder="Nombre del proveedor"></div>' +
+    '<div class="sec">Qué se hizo en cada tarea</div><div class="tareas">' + D.tareas.map(function (t) {
+      return '<div class="tarea ' + esc(t.gravedad || '') + '"><div class="t-top"><span class="t-id">' + esc(t.id) + '</span><span class="t-item">' + esc(t.item) + '</span>' + (t.nov_id ? badge('', 'Novedad') : '') + '</div>' +
+        (t.obs ? '<div class="t-obs">"' + esc(t.obs) + '"</div>' : '') +
+        '<textarea class="e-trab" data-t="' + esc(t.id) + '" rows="2" maxlength="500" placeholder="Trabajo realizado (obligatorio)"></textarea></div>';
+    }).join('') + '</div>' +
+    '<div class="dos"><div class="field"><label>Km (opcional)</label><input id="e-km" inputmode="numeric" value="' + esc(o.km || '') + '"></div>' +
+      '<div class="field"><label>Observaciones del cierre (opcional)</label><input id="e-obs" maxlength="500"></div></div>' +
+    (novs ? '<div class="hint">Al cerrar, ' + (novs === 1 ? 'la novedad de esta orden se resuelve sola' : 'las ' + novs + ' novedades de esta orden se resuelven solas') + ' con el trabajo realizado, y la unidad sale de "En taller".</div>' : '<div class="hint">Al cerrar, la unidad sale de "En taller".</div>') +
+    errHtml() +
+    '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="abrir(\'' + esc(o.id) + '\')">Volver</button><button type="button" class="btn btn-primary" id="e-btn" onclick="confirmarCierre()">✓ Cerrar OT' + (novs ? ' y resolver ' + novs + (novs === 1 ? ' novedad' : ' novedades') : '') + '</button></div>');
+  document.getElementById('e-taller').addEventListener('click', function (e) {
+    const b = e.target.closest('button'); if (!b) return;
+    form.taller = b.dataset.v;
+    this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById('e-prov-w').style.display = form.taller === 'externo' ? '' : 'none';
+    if (form.taller === 'externo') document.getElementById('e-prov').focus();
+  });
+}
+async function confirmarCierre() {
+  const o = D.ot, btn = document.getElementById('e-btn');
+  document.querySelectorAll('.falta').forEach(function (x) { x.classList.remove('falta'); });
+  if (!form.taller) { document.getElementById('e-taller').scrollIntoView({ block: 'center' }); return mostrarError('Indicá si se hizo en el taller propio o con un proveedor externo'); }
+  const prov = document.getElementById('e-prov').value.trim();
+  if (form.taller === 'externo' && prov.length < 2) { document.getElementById('e-prov').classList.add('falta'); return mostrarError('Escribí el nombre del proveedor'); }
+  const trabajos = {}; let falta = null;
+  document.querySelectorAll('.e-trab').forEach(function (x) { const v = x.value.trim(); trabajos[x.dataset.t] = v; if (v.length < 3) { x.classList.add('falta'); falta = falta || x; } });
+  if (falta) { falta.focus(); return mostrarError('Escribí qué se hizo en cada tarea'); }
+  btn.disabled = true; btn.textContent = 'Cerrando…';
+  try {
+    const r = await api('otCerrar', { id: o.id, datos: JSON.stringify({ taller: form.taller, proveedor: prov, trabajos: trabajos, km: document.getElementById('e-km').value.trim(), obs_cierre: document.getElementById('e-obs').value.trim() }) });
+    toast(o.id + ' cerrada' + (r.novedades_resueltas ? ' · ' + r.novedades_resueltas + (r.novedades_resueltas === 1 ? ' novedad resuelta' : ' novedades resueltas') : ''), 'ok');
+    cargar(); await abrir(o.id);
+  } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = '✓ Cerrar OT'; }
+}
+
+// Anular
+function anular() {
+  const o = D.ot;
+  form = { tipo: 'anular' };
+  mostrarModal('<h3>Anular ' + esc(o.id) + '</h3>' +
+    '<div class="field"><label>¿Por qué se anula? (obligatorio)</label><textarea id="e-mot" rows="2" maxlength="300" placeholder="Ej.: se cargó en la unidad equivocada"></textarea></div>' +
+    (D.tareas.some(function (t) { return t.nov_id; }) ? '<div class="hint">Las novedades de esta orden vuelven a pendientes.</div>' : '') +
+    errHtml() +
+    '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="abrir(\'' + esc(o.id) + '\')">Volver</button><button type="button" class="btn btn-primary" id="e-btn" style="background:var(--danger);border-color:var(--danger)" onclick="confirmarAnular()">Anular OT</button></div>');
+  document.getElementById('e-mot').focus();
+}
+async function confirmarAnular() {
+  const o = D.ot, btn = document.getElementById('e-btn'), mot = document.getElementById('e-mot').value.trim();
+  if (mot.length < 5) return mostrarError('Escribí por qué se anula');
+  btn.disabled = true;
+  try { await api('otAnular', { id: o.id, motivo: mot }); toast(o.id + ' anulada', 'ok'); cargar(); await abrir(o.id); }
+  catch (e) { mostrarError(e.message); btn.disabled = false; }
+}
+
+// ── Filtros ─────────────────────────────────────────────
+document.getElementById('f-estado').addEventListener('click', function (e) {
+  const b = e.target.closest('.chip'); if (!b) return;
+  estado = b.dataset.v;
+  this.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+  const fechas = estado !== 'abiertas';
+  ['f-fechas-l', 'f-desde', 'f-hasta'].forEach(function (id) { document.getElementById(id).style.display = fechas ? '' : 'none'; });
+  cargar();
+});
+let tq;
+document.getElementById('f-int').addEventListener('input', function () { clearTimeout(tq); tq = setTimeout(cargar, 400); });
+['f-tipo', 'f-mec', 'f-desde', 'f-hasta'].forEach(function (id) { document.getElementById(id).addEventListener('change', cargar); });
+
+if (session) {
+  renderUserBadge(session, 'user-badge');
+  cargar().then(function () {
+    if (!PER) return;
+    if (params.get('nueva') === '1') nuevaOT(params.get('interno') || '', (params.get('nov') || '').split(',').filter(Boolean));
+    else if (params.get('id')) abrir(params.get('id'));
+  });
+}
+</script>
+</body>
+</html>

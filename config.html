@@ -76,6 +76,8 @@ td.int { font-family: var(--cond); font-size: 18px; font-weight: 800; }
     <button class="tab" data-t="usuarios">Usuarios</button>
     <button class="tab" data-t="choferes">Choferes</button>
     <button class="tab" data-t="correos">Correos</button>
+    <button class="tab" data-t="personal">Personal</button>
+    <button class="tab" data-t="base">Base</button>
   </div>
   <div id="panel"><div class="loading"><div class="spinner"></div>Cargando…</div></div>
 </div>
@@ -87,12 +89,14 @@ td.int { font-family: var(--cond); font-size: 18px; font-weight: 800; }
 <script src="common.js"></script>
 <script>
 const session = requireAuth(['admin'], 'Configuración');
-let tab = 'unidades', CAT = null, USR = null, COR = null, editando = null;
+let tab = 'unidades', CAT = null, USR = null, COR = null, PER = null, BASE = null, editando = null;
 const FORM_LBL = { auditoria: 'Solo auditoría', barrera: 'Solo barrera', ambos: 'Auditoría + barrera' };
 
 async function cargarCatalogo() { CAT = await api('adminCatalogo', {}, { retry: true }); }
 async function cargarUsuarios() { USR = await api('adminUsuarios', {}, { retry: true }); }
 async function cargarCorreos() { COR = await api('adminContactos', {}, { retry: true }); }
+async function cargarPersonal() { PER = await api('personal', { todos: 'SI' }, { retry: true }); }
+async function cargarBase() { BASE = await api('adminBase', {}, { retry: true }); }
 
 async function mostrar(t) {
   tab = t;
@@ -102,7 +106,9 @@ async function mostrar(t) {
     if (!CAT) { p.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>'; await cargarCatalogo(); }
     if (t === 'usuarios' && !USR) { p.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>'; await cargarUsuarios(); }
     if (t === 'correos' && !COR) { p.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>'; await cargarCorreos(); }
-    ({ unidades: renderUnidades, items: renderItems, usuarios: renderUsuarios, choferes: renderChoferes, correos: renderCorreos })[t]();
+    if (t === 'personal' && !PER) { p.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>'; await cargarPersonal(); }
+    if (t === 'base') { p.innerHTML = '<div class="loading"><div class="spinner"></div>Midiendo la base…</div>'; await cargarBase(); }
+    ({ unidades: renderUnidades, items: renderItems, usuarios: renderUsuarios, choferes: renderChoferes, correos: renderCorreos, personal: renderPersonal, base: renderBase })[t]();
   } catch (e) {
     p.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>';
   }
@@ -325,6 +331,86 @@ function probarMail() {
   document.getElementById('e-btn').textContent = 'Enviar';
 }
 
+// ═════════ PERSONAL (taller) ═════════
+function renderPersonal() {
+  const p = document.getElementById('panel');
+  p.innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="bar"><input type="search" id="q" placeholder="Buscar por nombre, legajo o especialidad…"><button type="button" class="btn btn-primary" onclick="editarPersona()">+ Persona</button></div>' +
+    '<div class="cnt" id="cnt"></div><div class="panel tbl"><table><thead><tr><th>Legajo</th><th>Nombre</th><th>Especialidad</th><th>Estado</th></tr></thead><tbody id="tb"></tbody></table></div>' +
+    '<div class="hint">Es el personal del taller al que se le asignan las órdenes de trabajo. Desactivá a quien ya no trabaja: sigue figurando en las OT viejas.</div></div>';
+  const pintar = function () {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const l = PER.personal.filter(function (x) { return !q || (x.nombre + ' ' + x.legajo + ' ' + x.especialidad).toLowerCase().indexOf(q) > -1; });
+    document.getElementById('cnt').textContent = PER.personal.filter(function (x) { return x.activo; }).length + ' personas activas';
+    document.getElementById('tb').innerHTML = l.map(function (x) {
+      return '<tr class="' + (x.activo ? '' : 'off') + '" onclick="editarPersona(\'' + esc(x.id) + '\')"><td>' + esc(x.legajo || '—') + '</td><td><strong>' + esc(x.nombre) + '</strong></td>' +
+        '<td>' + esc(x.especialidad) + '</td><td>' + (x.activo ? '<span class="badge b-verde">Activo</span>' : '<span class="badge">Inactivo</span>') + '</td></tr>';
+    }).join('') || '<tr><td colspan="4" class="empty">' + (PER.personal.length ? 'Sin resultados' : 'Todavía no hay personal cargado') + '</td></tr>';
+  };
+  document.getElementById('q').addEventListener('input', pintar);
+  pintar();
+}
+function editarPersona(id) {
+  const x = id ? PER.personal.filter(function (y) { return y.id === id; })[0] : null;
+  editando = { tipo: 'persona', id: x ? x.id : '' };
+  abrir('<h3>' + (x ? 'Editar persona' : 'Nueva persona del taller') + '</h3>' +
+    '<div class="field"><label>Legajo</label><input id="e-legajo" inputmode="numeric" value="' + esc(x ? x.legajo : '') + '"></div>' +
+    '<div class="field"><label>Nombre y apellido</label><input id="e-nombre" value="' + esc(x ? x.nombre : '') + '" required></div>' +
+    '<div class="field"><label>Especialidad</label><input id="e-esp" list="l-esp" value="' + esc(x ? x.especialidad : '') + '" required placeholder="Elegí o escribí">' +
+      '<datalist id="l-esp">' + PER.especialidades.map(function (e) { return '<option value="' + esc(e) + '">'; }).join('') + '</datalist></div>' +
+    '<label class="chk"><input type="checkbox" id="e-activo"' + (!x || x.activo ? ' checked' : '') + '> Activo (se le pueden asignar órdenes)</label>');
+}
+
+// ═════════ ESTADO DE LA BASE ═════════
+function num(n) { return n === null || n === undefined ? '—' : Number(n).toLocaleString('es-AR'); }
+function renderBase() {
+  const b = BASE, p = document.getElementById('panel');
+  const pct = Math.min(100, b.pct), col = pct >= 80 ? 'var(--danger)' : pct >= 60 ? 'var(--naranja)' : 'var(--success)';
+  const a = b.archivo;
+  const fd = function (f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : '—'; };
+  const ritmo = b.ritmo.filter(function (r) { return r.filas_dia; }).map(function (r) { return esc(r.hoja) + ': ' + num(r.filas_dia) + ' filas/día'; }).join(' · ') || 'Todavía sin carga suficiente para medir';
+  p.innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="panel" style="padding:16px;display:flex;flex-direction:column;gap:10px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">' +
+        '<div style="font-family:var(--cond);font-size:16px;font-weight:800;letter-spacing:.05em;text-transform:uppercase">Espacio usado</div>' +
+        '<div><b style="font-family:var(--cond);font-size:26px;color:' + col + '">' + b.pct + '%</b> <span class="muted">· ' + num(b.total) + ' de ' + num(b.limite) + ' celdas</span></div></div>' +
+      '<div style="height:10px;background:var(--bg3);border-radius:6px;overflow:hidden"><div style="height:100%;width:' + Math.max(pct, 0.6) + '%;background:' + col + '"></div></div>' +
+      '<div class="muted" style="font-size:13px">Crece unas <b style="color:var(--text)">' + num(b.celdas_dia) + ' celdas por día</b> (' + ritmo + ').' +
+        (a.automatico ? ' Con el archivo automático, la base se estabiliza en unas <b style="color:var(--text)">' + num(b.estable) + '</b> celdas (' + (Math.round(b.estable / b.limite * 1000) / 10) + '%).'
+                      : (b.dias_hasta_80 !== null ? ' Sin archivar, llegaría al 80% en ' + (b.dias_hasta_80 > 3650 ? '<b style="color:var(--text)">más de 10 años</b>' : b.dias_hasta_80 > 730 ? 'unos <b style="color:var(--text)">' + Math.round(b.dias_hasta_80 / 365) + ' años</b>' : 'unos <b style="color:var(--text)">' + num(Math.round(b.dias_hasta_80 / 30)) + ' meses</b>') + '.' : '')) + '</div>' +
+    '</div>' +
+    '<div class="panel" style="padding:16px;display:flex;flex-direction:column;gap:10px">' +
+      '<div style="font-family:var(--cond);font-size:16px;font-weight:800;letter-spacing:.05em;text-transform:uppercase">Archivo automático</div>' +
+      '<div style="font-size:14px">Lo de hace más de <b>' + a.meses + ' meses</b> (anterior al <b>' + fd(a.corte) + '</b>) pasa a una planilla de archivo por año, en la misma carpeta de Drive. Nada se borra: Controles lo sigue mostrando.</div>' +
+      (a.automatico ? '<div style="color:var(--success);font-weight:600;font-size:14px">✓ Se archiva solo el día 1 de cada mes a las 3 AM</div>'
+                    : '<div style="color:#e8c26a;font-weight:600;font-size:14px">⚠ El archivo automático no está activado: ejecutá <code>instalarTriggers</code> una vez desde el editor de Apps Script.</div>') +
+      '<div class="bar" style="align-items:center"><label class="muted" style="font-size:13px">Dejar en la base</label>' +
+        '<select id="b-meses" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 10px;font-family:inherit">' +
+          a.opciones.map(function (m) { return '<option value="' + m + '"' + (m === a.meses ? ' selected' : '') + '>' + m + ' meses</option>'; }).join('') + '</select>' +
+        '<button type="button" class="btn btn-sec" onclick="archivarAhora()"' + (a.pendientes ? '' : ' disabled') + '>Archivar ahora' + (a.pendientes ? ' (' + num(a.pendientes) + ' filas)' : '') + '</button></div>' +
+      '<div class="muted" style="font-size:13px">' + (a.ultimo ? 'Última corrida: ' + esc(a.ultimo.fecha.slice(8, 10) + '/' + a.ultimo.fecha.slice(5, 7) + ' ' + a.ultimo.fecha.slice(11, 16)) + ' · ' + num(a.ultimo.total) + ' filas' + (a.ultimo.completo === false ? ' (quedó una parte para la próxima)' : '') : 'Todavía no se archivó nada') +
+        (a.pendientes ? '' : ' · No hay nada para archivar por ahora.') + '</div>' +
+      (a.archivos.length ? '<div class="panel tbl"><table><thead><tr><th>Archivo</th><th class="n">Filas</th></tr></thead><tbody>' + a.archivos.map(function (x) {
+        return '<tr style="cursor:default"><td>' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="color:var(--gold)">Archivo ' + esc(x.anio) + ' ↗</a>' : 'Archivo ' + esc(x.anio) + ' <span class="auto">' + esc(x.error || '') + '</span>') + '</td><td class="n">' + num(x.filas) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '') +
+    '</div>' +
+    '<div class="cnt">Hojas de la base</div>' +
+    '<div class="panel tbl"><table><thead><tr><th>Hoja</th><th class="n">Filas con datos</th><th class="n hide-sm">Tamaño (filas × col.)</th><th class="n">Celdas</th></tr></thead><tbody>' +
+      b.hojas.map(function (h) { return '<tr style="cursor:default"><td>' + esc(h.nombre) + '</td><td class="n">' + num(h.filas) + '</td><td class="n hide-sm">' + num(h.max_filas) + ' × ' + h.columnas + '</td><td class="n">' + num(h.celdas) + '</td></tr>'; }).join('') +
+    '</tbody></table></div>' +
+    '<div class="hint">El límite de Google Sheets es de 20 millones de celdas por planilla. Las celdas vacías también cuentan: <code>setup</code> recorta las columnas y filas que sobran.</div></div>';
+  document.getElementById('b-meses').addEventListener('change', async function () {
+    try { const r = await api('adminArchivoConfig', { meses: this.value }); toast('Desde ahora se archiva lo anterior al ' + fd(r.corte), 'ok'); mostrar('base'); }
+    catch (e) { toast(e.message, 'fail'); }
+  });
+}
+async function archivarAhora() {
+  if (!window.confirm('¿Pasar ahora al archivo lo anterior al ' + BASE.archivo.corte.split('-').reverse().join('/') + '? Puede tardar unos minutos.')) return;
+  toast('Archivando… no cierres la página', 'ok');
+  try { const r = await api('adminArchivar', {}); toast(r.total + ' filas archivadas' + (r.completo ? '' : ' (falta una parte: volvé a tocar Archivar)'), 'ok'); mostrar('base'); }
+  catch (e) { toast(e.message, 'fail'); }
+}
+
 // ═════════ Modal genérico ═════════
 function abrir(html) {
   document.getElementById('form').innerHTML = html +
@@ -361,6 +447,9 @@ async function guardar() {
     } else if (editando.tipo === 'chofer') {
       await api('adminGuardarChofer', { id: editando.id, nombre: v('e-nombre'), activo: c('e-activo') });
       await cargarCatalogo();
+    } else if (editando.tipo === 'persona') {
+      await api('adminGuardarPersonal', { id: editando.id, legajo: v('e-legajo'), nombre: v('e-nombre'), especialidad: v('e-esp'), activo: c('e-activo') });
+      await cargarPersonal();
     } else if (editando.tipo === 'contacto') {
       await api('adminGuardarContacto', { id: editando.id, nombre: v('e-nombre'), email: v('e-email'), activo: c('e-activo') });
       await cargarCorreos();

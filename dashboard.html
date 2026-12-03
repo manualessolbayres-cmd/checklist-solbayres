@@ -23,7 +23,7 @@
 .icon-btn:hover { border-color: var(--gold); color: var(--gold); }
 
 /* KPIs */
-.kpis { display: grid; grid-template-columns: 1.6fr repeat(5, 1fr); gap: 8px; }
+.kpis { display: grid; grid-template-columns: 1.6fr repeat(6, 1fr); gap: 8px; }
 .kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: border-color .15s; }
 .kpi:hover, .kpi.on { border-color: var(--gold); }
 .kpi-num { font-family: var(--cond); font-size: 26px; font-weight: 800; line-height: 1; display: flex; align-items: baseline; gap: 6px; }
@@ -162,6 +162,18 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
 .n-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .btn-ok { flex-shrink: 0; background: rgba(63,185,80,.12); border: 1px solid rgba(63,185,80,.55); color: var(--success); font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .05em; padding: 4px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .btn-ok:hover { background: var(--success); color: #0d1117; }
+/* Órdenes de trabajo */
+.btn-ot { flex-shrink: 0; background: rgba(121,192,255,.1); border: 1px solid rgba(121,192,255,.5); color: #79c0ff; font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .05em; padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+.btn-ot:hover { background: #79c0ff; color: #0d1117; }
+.nc .btn-ot { font-size: 14px; padding: 7px 14px; }
+.ot-tag { display: inline-flex; align-items: center; gap: 4px; background: rgba(121,192,255,.1); border: 1px solid rgba(121,192,255,.45); color: #79c0ff; border-radius: 5px; padding: 1px 7px;
+  font-family: var(--cond); font-size: 12px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; text-decoration: none; }
+.taller-pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(121,192,255,.12); border: 1px solid rgba(121,192,255,.5); color: #79c0ff; border-radius: 6px; padding: 3px 8px;
+  font-family: var(--cond); font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.tile-taller { font-family: var(--cond); font-size: 12px; font-weight: 800; letter-spacing: .04em; color: #79c0ff; text-transform: uppercase; }
+.tile.en-taller { box-shadow: inset 0 0 0 1px rgba(121,192,255,.45); }
+.nc-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+.drawer-ot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(121,192,255,.07); border: 1px solid rgba(121,192,255,.35); border-radius: 10px; padding: 10px 14px; font-size: 14px; }
 .u-gral { padding: 6px 12px 7px 40px; font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); }
 .u-gral b { color: #c9d1d9; font-weight: 500; font-style: italic; }
 .ro-note { font-size: 12px; color: var(--muted); }
@@ -185,12 +197,12 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
 }
 
 @media (max-width: 900px) {
-  .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .kpis .kpi:first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 520px) {
   .wrap { padding: 12px; }
-  .kpis { gap: 6px; }
+  .kpis { gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpi { padding: 8px 6px; align-items: center; text-align: center; }
   .kpi-num { font-size: 24px; }
   .kpis .kpi:first-child { align-items: stretch; text-align: left; padding: 10px 12px; }
@@ -278,6 +290,16 @@ body.tv .kpi { padding: 8px 12px; } body.tv .kpi-num { font-size: 28px; }
 // Pantalla pública (para TV sin login). Con usuario que puede cerrar, aparece el botón OK en cada novedad.
 const session = getSession();
 const puedeCerrar = !!session && ROLES_CIERRAN.indexOf(session.rol) > -1;
+const puedeOT = !!session && ROLES_OT.indexOf(session.rol) > -1;
+const OT_EST = { abierta: 'Abierta', en_curso: 'En curso', esperando_repuesto: 'Esperando repuesto' };
+function linkNuevaOT(interno, novIds) { return 'ordenes.html?nueva=1&interno=' + encodeURIComponent(interno) + (novIds.length ? '&nov=' + encodeURIComponent(novIds.join(',')) : ''); }
+function otTag(n) { return n.ot_id ? (puedeOT ? '<a class="ot-tag" href="ordenes.html?id=' + encodeURIComponent(n.ot_id) + '" onclick="event.stopPropagation()">' : '<span class="ot-tag">') + '🔧 ' + esc(n.ot_id) + ' · ' + esc(OT_EST[n.ot_estado] || '') + (puedeOT ? '</a>' : '</span>') : ''; }
+// Botones de una novedad: con OT abierta → se resuelve al cerrar la OT; sin OT → OK rápido y/o armar OT
+function accionesNov(u, n, grande) {
+  if (n.ot_id) return '';
+  return (puedeOT ? '<a class="btn-ot" href="' + linkNuevaOT(u.interno, [n.id]) + '" onclick="event.stopPropagation()" title="Armar orden de trabajo">🔧 ' + (grande ? 'Orden de trabajo' : 'OT') + '</a>' : '') +
+    (puedeCerrar ? '<button type="button" class="btn-ok" onclick="event.stopPropagation(); pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? (grande ? '✓ Liberar unidad' : '✓ Liberar') : (grande ? '✓ OK · Cerrar' : '✓ OK')) + '</button>' : '');
+}
 if (!session) document.getElementById('nav-back').href = 'login.html';
 
 const REFRESH_MS = 60 * 1000;
@@ -305,7 +327,7 @@ document.getElementById('ro-note').innerHTML = !session
   ? '🔒 Solo lectura. <a href="login.html">Ingresá con tu usuario</a> para cerrar novedades.'
   : (puedeCerrar ? '' : '🔒 Tu rol puede ver las novedades pero no cerrarlas.');
 
-const VERSION_REQUERIDA = 8;
+const VERSION_REQUERIDA = 9;
 let obsCache = {};   // id novedad -> { obs, reporto } (solo si el backend es viejo)
 
 async function cargar() {
@@ -436,13 +458,14 @@ function textoFiltros() {
   if (per) partes.push('controló <b>' + esc(per) + '</b>');
   if (fam) partes.push('familia <b>' + esc(fam) + '</b>');
   if (q) partes.push('interno <b>' + esc(q) + '</b>');
-  if (filtroEstado) partes.push('<b>' + esc({ roja: 'rojas', naranja: 'naranjas', amarilla: 'amarillas', verde: 'sin novedades', sin_control: 'sin control hoy' }[filtroEstado] || filtroEstado) + '</b>');
+  if (filtroEstado) partes.push('<b>' + esc({ roja: 'rojas', naranja: 'naranjas', amarilla: 'amarillas', verde: 'sin novedades', sin_control: 'sin control hoy', taller: 'en taller' }[filtroEstado] || filtroEstado) + '</b>');
   return partes.join(' · ');
 }
 
 function renderKpis() {
   const k = DATA.kpis;
-  const pct = k.total ? Math.round(k.controladas_hoy * 100 / k.total) : 0;
+  const base = k.controlables !== undefined ? k.controlables : k.total;   // las unidades en taller sin control no cuentan
+  const pct = base ? Math.round(k.controladas_hoy * 100 / base) : 0;
   const box = function (key, num, lbl, dot) {
     return '<div class="kpi' + (filtroEstado === key ? ' on' : '') + '" onclick="setEstado(\'' + key + '\')">' +
       '<div class="kpi-num"' + (dot ? ' style="color:' + dot + '"' : '') + '>' + num + '</div>' +
@@ -450,13 +473,14 @@ function renderKpis() {
   };
   document.getElementById('kpis').innerHTML =
     '<div class="kpi' + (filtroEstado === '' ? ' on' : '') + '" onclick="setEstado(\'\')">' +
-      '<div class="kpi-num">' + k.controladas_hoy + '<small>/ ' + k.total + ' controladas hoy · ' + pct + '%</small></div>' +
+      '<div class="kpi-num">' + k.controladas_hoy + '<small>/ ' + base + ' controladas hoy · ' + pct + '%' + (k.en_taller ? ' · ' + k.en_taller + ' en taller' : '') + '</small></div>' +
       '<div class="kpi-bar"><div style="width:' + pct + '%"></div></div></div>' +
     box('sin_control', k.sin_control_hoy, 'Sin control hoy', '#8b98ab') +
     box('roja', k.roja, '<i class="dot g-roja"></i>Rojas', 'var(--danger)') +
     box('naranja', k.naranja, '<i class="dot g-naranja"></i>Naranjas', 'var(--naranja)') +
     box('amarilla', k.amarilla, '<i class="dot g-amarilla"></i>Amarillas', 'var(--amarilla)') +
-    box('verde', k.verde, '<i class="dot g-verde"></i>Sin novedades', 'var(--success)');
+    box('verde', k.verde, '<i class="dot g-verde"></i>Sin novedades', 'var(--success)') +
+    box('taller', k.en_taller || 0, '🔧 En taller', '#79c0ff');
 }
 
 function setEstado(e) { filtroEstado = filtroEstado === e ? '' : e; render(); }
@@ -477,7 +501,8 @@ function unidadesFiltradas() {
     if (fam && u.familia !== fam) return false;
     if (per && u.ult_usuario !== per) return false;
     if (TERMS && !u._novs.length) return false;
-    if (filtroEstado === 'sin_control') return !u.controlada_hoy;
+    if (filtroEstado === 'sin_control') return !u.controlada_hoy && !u.en_taller;
+    if (filtroEstado === 'taller') return !!u.en_taller;
     if (filtroEstado) return u.gravedad === filtroEstado;
     return true;
   });
@@ -536,10 +561,10 @@ function novRow(u, n) {
       (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
       '<span class="badge b-' + n.gravedad + '">' + n.reportes + (n.reportes === 1 ? ' rep.' : ' rep.') + '</span>' +
       (n.reincidencia ? '<span class="badge b-gold">Reinc.</span>' : '') +
-      (n.estado === 'en_curso' ? '<span class="badge">En curso</span>' : '') +
+      (n.estado === 'en_curso' && !n.ot_id ? '<span class="badge">En curso</span>' : '') + otTag(n) +
     '</span>' + obs +
     '<span class="n-meta">' + esc(n.reporto || '') + (n.reporto ? ' · ' : '') + esc(fecha(n.ultimo_reporte)) + '</span>' +
-    (puedeCerrar ? '<button type="button" class="btn-ok" onclick="event.stopPropagation(); pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? '✓ Liberar' : '✓ OK') + '</button>' : '') +
+    accionesNov(u, n, false) +
   '</div>';
 }
 
@@ -550,13 +575,13 @@ function renderLista(lista) {
     const c = ctrlTxt(u);
     const tieneDetalle = u.novedades.length || u.ult_obs;
     const abierto = (abiertos[u.interno] || (TERMS && abiertos[u.interno] !== false)) && tieneDetalle;   // con filtro de novedad se despliegan solas
-    return '<div class="u-row ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + (abierto ? ' open' : '') + '" id="u-' + esc(u.interno) + '">' +
+    return '<div class="u-row ' + u.gravedad + (u.controlada_hoy || u.en_taller ? '' : ' sin-control') + (abierto ? ' open' : '') + '" id="u-' + esc(u.interno) + '">' +
       '<div class="u-head' + (tieneDetalle ? ' click' : '') + '"' + (tieneDetalle ? ' onclick="toggleUnidad(\'' + esc(u.interno) + '\')"' : '') + '>' +
         '<span class="chev">' + (tieneDetalle ? '▶' : '') + '</span>' +
         '<span class="u-num">' + esc(u.interno) + '</span>' +
         '<span class="u-desc"><span class="u-fam">' + esc(u.familia) + '</span> <span class="u-sub">· ' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + '</span></span>' +
         '<span class="u-ctrl ' + c.cls + '">' + esc(c.txt) + '</span>' +
-        '<span class="u-cnt">' +
+        '<span class="u-cnt">' + (u.en_taller ? '<span class="taller-pill" title="' + esc(u.ots.map(function (o) { return o.id + ' · ' + (OT_EST[o.estado] || '') + ' · ' + o.mecanicos_nombres; }).join(' / ')) + '">🔧 En taller</span>' : '') +
           '<span class="pill crit' + (u.criticas ? '' : ' cero') + '" title="Fallas críticas abiertas"><b>' + u.criticas + '</b><span class="l-long">críticas</span><span class="l-short">crít.</span></span>' +
           '<span class="pill abiertas' + (u.novedades.length ? '' : ' cero') + '" title="Novedades abiertas"><b>' + u.novedades.length + '</b><span class="l-long">abiertas</span><span class="l-short">abiert.</span></span>' +
         '</span></div>' +
@@ -601,7 +626,8 @@ function renderMosaico(lista) {
     else if (u.dias_sin_control === null) ctrl = '<div class="tile-ctrl no">⚫ Nunca</div>';
     else ctrl = '<div class="tile-ctrl no">⚫ ' + (u.dias_sin_control === 1 ? 'Ayer' : 'Hace ' + u.dias_sin_control + ' d') + '</div>';
     const peor = novsVisibles(u)[0];
-    return '<button type="button" class="tile ' + u.gravedad + (u.controlada_hoy ? '' : ' sin-control') + '" onclick="abrirDetalle(\'' + esc(u.interno) + '\')">' +
+    if (u.en_taller && !u.controlada_hoy) ctrl = '<div class="tile-taller">🔧 En taller</div>';
+    return '<button type="button" class="tile ' + u.gravedad + (u.controlada_hoy || u.en_taller ? '' : ' sin-control') + (u.en_taller ? ' en-taller' : '') + '" onclick="abrirDetalle(\'' + esc(u.interno) + '\')">' +
       '<div class="tile-top"><div class="tile-num">' + esc(u.interno) + '</div>' + (u.novedades.length ? '<div class="tile-nov">' + u.novedades.length + '</div>' : '') + '</div>' +
       '<div class="tile-fam">' + esc(u.familia) + '</div>' + ctrl +
       (peor ? '<div class="tile-item">' + hl(peor.item, TERMS) + '</div>' : '') + '</button>';
@@ -676,6 +702,14 @@ function abrirDetalle(interno) {
         '<div class="info"><div class="k">Hoy</div><div class="v" style="color:' + (u.controlada_hoy ? 'var(--success)' : '#8b98ab') + '">' + (u.controlada_hoy ? '✓ Controlada' : 'Sin control') + '</div></div>' +
       '</div>' +
       (u.ult_obs ? '<div class="u-gral" style="padding:0;border:none">📝 Obs. general: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
+      u.ots.map(function (o) {
+        return '<div class="drawer-ot"><div>🔧 <b>' + esc(o.id) + '</b> · ' + esc(OT_EST[o.estado] || '') + (o.fuera_servicio ? ' · <b style="color:#79c0ff">en taller</b>' : '') +
+          '<div class="muted" style="font-size:12px">' + esc(o.mecanicos_nombres) + '</div></div>' +
+          (puedeOT ? '<a class="btn-ot" href="ordenes.html?id=' + encodeURIComponent(o.id) + '">Ver OT</a>' : '') + '</div>';
+      }).join('') +
+      (puedeOT && u.novedades.some(function (n) { return !n.ot_id; }) ? '<div style="display:flex;justify-content:flex-end"><a class="btn-ot" href="' +
+        linkNuevaOT(u.interno, novsVisibles(u).filter(function (n) { return !n.ot_id; }).map(function (n) { return n.id; })) + '">🔧 Armar OT con ' +
+        (function (c) { return c === 1 ? 'la novedad sin OT' : 'las ' + c + ' novedades sin OT'; })(novsVisibles(u).filter(function (n) { return !n.ot_id; }).length) + '</a></div>' : '') +
       '<div class="sec-title">Novedades abiertas (' + (TERMS && u._novs ? u._novs.length + ' de ' : '') + u.novedades.length + ')</div>' +
       (novsVisibles(u).length ? '<div class="nc-list">' + novsVisibles(u).map(function (n) { return novCard(u, n); }).join('') + '</div>' + notaOcultas(u).replace('f-oculta"', 'f-oculta" style="padding:4px 0"') : '<div class="empty" style="padding:20px">✅ Sin novedades abiertas</div>') +
     '</div>';
@@ -699,12 +733,12 @@ function novCard(u, n) {
       (n.critico ? '<span class="badge critico">Crítico</span>' : '') +
       '<span class="badge">' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>' +
       (n.reincidencia ? '<span class="badge b-gold">Reincidencia</span>' : '') +
-      (n.estado === 'en_curso' ? '<span class="badge">En curso</span>' : '') +
+      (n.estado === 'en_curso' && !n.ot_id ? '<span class="badge">En curso</span>' : '') + otTag(n) +
       (dTxt ? '<span class="nc-dias">· ' + dTxt + '</span>' : '') +
     '</div>' +
     (n.ultima_obs ? '<div class="nc-obs">"' + hl(n.ultima_obs, TERMS) + '"</div>' : '<div class="nc-obs vacia">Sin observación escrita</div>') +
     '<div class="nc-foot"><span class="nc-meta">Último reporte: <b>' + esc(n.reporto || '—') + '</b> · ' + esc(fecha(n.ultimo_reporte)) + '</span>' +
-      (puedeCerrar ? '<button type="button" class="btn-ok" onclick="pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? '✓ Liberar unidad' : '✓ OK · Cerrar') + '</button>' : '') +
+      '<span class="nc-acc">' + accionesNov(u, n, true) + '</span>' +
     '</div>' +
   '</div>';
 }

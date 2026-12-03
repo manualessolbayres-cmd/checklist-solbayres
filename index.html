@@ -100,7 +100,8 @@ const DISPONIBLE = {
   'config.html':       true,
   'checklist.html?tipo=barrera': true,
   'cargados.html':     true,
-  'controles.html':    true
+  'controles.html':    true,
+  'ordenes.html':      true
 };
 
 const CARDS = [
@@ -109,9 +110,10 @@ const CARDS = [
   { href: 'controles.html', icon: '📋', titulo: 'Controles', desc: 'Historial de checklists y chequeos. Corregí uno si te equivocaste', roles: ROLES_TODOS },
   { href: 'dashboard.html', icon: '🖥️', titulo: 'Pantalla de flota', desc: 'Todas las unidades listadas con su estado y gravedad', roles: ROLES_TODOS },
   { href: 'novedades.html', icon: '🔧', titulo: 'Novedades', desc: 'Fallas abiertas, reiteradas y su seguimiento', roles: ROLES_TODOS },
+  { href: 'ordenes.html', icon: '🛠️', titulo: 'Órdenes de trabajo', desc: 'Armá la OT desde la novedad, asignala al taller, imprimila y cerrala con el trabajo hecho', roles: ROLES_OT, primary: true },
   { href: 'cargados.html', icon: '🚛', titulo: 'Camiones cargados', desc: 'Ingresos y egresos con camión cargado, por chofer y por unidad', roles: ROLES_STATS },
   { href: 'estadisticas.html', icon: '📈', titulo: 'Estadísticas', desc: 'Fallas más repetidas, cumplimiento y unidades problemáticas', roles: ROLES_STATS },
-  { href: 'config.html', icon: '⚙️', titulo: 'Configuración', desc: 'Unidades, ítems del checklist y usuarios', roles: ['admin'] }
+  { href: 'config.html', icon: '⚙️', titulo: 'Configuración', desc: 'Unidades, ítems, usuarios, personal del taller y estado de la base', roles: ['admin'] }
 ];
 
 function renderCards() {

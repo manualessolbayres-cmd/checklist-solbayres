@@ -1,6 +1,34 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 8 (fechas y horarios bien ordenados)
+## ⚡ Actualizar a la versión 9 (órdenes de trabajo + base preparada)
+No borra ni mueve datos. Crea las hojas *Personal*, *OT* y *OT_Log*, y agrega la columna *ot_id* al final de *Novedades*.
+1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
+2. Ejecutá **`setup`**. Además de lo de siempre, recorta las columnas y filas vacías que sobran, porque también cuentan para el límite de celdas.
+3. Ejecutá **`instalarTriggers`**. Suma el archivo automático (día 1 de cada mes, 3 AM). Google te va a pedir **autorizar de nuevo**: el archivo crea planillas en tu Drive.
+4. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
+5. Subí al repo todos los archivos del paquete (no la carpeta `backend/`). Hay dos páginas nuevas: `ordenes.html` y `ot.html`.
+6. Cargá el personal del taller en *Configuración → Personal*.
+
+### Órdenes de trabajo
+- **Quién:** jefe de turno, jefe, gerente, administrativo y admin. Auditores y chequeadores no.
+- **Desde la novedad:** en la pantalla de flota y en Novedades, cada novedad tiene **🔧 OT** al lado del **✓ OK**. El OK sigue para lo que no lleva OT. Desde el panel de una unidad se puede armar una OT con todas sus novedades sin OT.
+- **Sin novedad:** desde *Órdenes de trabajo → + Nueva OT*, para services, preventivos o trabajos particulares (una tarea por renglón).
+- **Al crearla:** se asigna a una o más personas del taller. Sus novedades pasan a *En curso* con el número de OT y ya no se pueden cerrar con OK: se cierran con la OT. La unidad queda **🔧 En taller** en la pantalla de flota.
+- **Prioridad:** automática según la gravedad (roja o crítica: urgente; naranja: alta; amarilla: normal). Se puede cambiar.
+- **Estados:** Abierta → En curso → Esperando repuesto → Cerrada, o Anulada.
+- **Editar:** agregar o quitar novedades y tareas, cambiar personal, prioridad, km y si la unidad queda en taller. Una novedad quitada vuelve a pendiente.
+- **Cerrar:** se pide si se hizo en el **taller propio o con un proveedor externo** (con su nombre) y **qué se hizo en cada tarea**. Al cerrar, las novedades se resuelven solas con ese detalle y la unidad sale de "En taller". Si la falla vuelve dentro de 30 días, se abre como reincidencia.
+- **Anular:** con motivo obligatorio. Las novedades vuelven a pendientes.
+- **Imprimir:** *🖨 Imprimir* abre la hoja A4. Abierta trae renglones para escribir a mano; cerrada trae el trabajo hecho. Lleva firmas de mecánico, jefe de turno y quien recibe la unidad.
+- **Pantalla de flota:** nuevo indicador *🔧 En taller*. Las unidades en taller que no se controlaron no cuentan como "sin control hoy".
+
+### Base de datos
+- **Límite:** Google Sheets admite 20 millones de celdas por planilla. *Configuración → Base* muestra cuánto se usa, a qué ritmo crece y las hojas.
+- **Archivo automático:** el día 1 de cada mes, lo de hace más de 12 meses (configurable a 18 o 24) de *Checklists*, *Novedades_Log*, *Ediciones* y *Envios* pasa a una planilla **"Checklist Solbayres – Archivo AAAA"** en la misma carpeta de Drive. Nada se borra.
+- **Consultas:** *Controles* y el detalle de un control buscan también en el archivo. Lo archivado se consulta pero no se corrige.
+- **Velocidad:** Controles, estadísticas y camiones cargados ahora leen solo el período pedido, así siguen rápidas aunque la hoja tenga un año de datos.
+
+## Actualizar a la versión 8 (fechas y horarios bien ordenados)
 1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
 2. Ejecutá **`setup`**: además de lo de siempre, repara las fechas que Sheets guardó sin el cero adelante (ej.: "6:23" → "06:23"). En el registro de ejecución dice cuántas reparó.
 3. *Implementar → Gestionar implementaciones → ✏️ → **Nueva versión***.
