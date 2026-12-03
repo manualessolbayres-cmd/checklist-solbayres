@@ -1,6 +1,18 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 9 (órdenes de trabajo + base preparada)
+## ⚡ Actualizar a la versión 10 (carga más rápida + Excel y estadísticas de OT)
+
+1. En Apps Script reemplazá `Code.gs` por el nuevo y publicá: *Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión → Implementar*. No hace falta correr `setup`.
+2. Subí al repo el contenido del zip (sin la carpeta `backend`).
+3. Hasta que se publique el Code.gs nuevo, la pantalla de flota muestra al administrador el aviso amarillo de versión anterior.
+
+Qué trae:
+- **Carga más rápida**: el backend guarda por unos segundos la flota, las órdenes y el personal, y lo descarta al instante con cualquier cambio hecho desde la app. Lo editado a mano en la planilla se ve en hasta 2 minutos (o enseguida corriendo `limpiarCache`). Además, cada equipo muestra al abrir la última versión que vio y la actualiza en segundo plano ("actualizando…").
+- **⬇ Excel en Órdenes de trabajo**: un archivo con dos hojas, *Órdenes* y *Tareas* (con el trabajo realizado), con los filtros de la pantalla.
+- **Estadísticas con dos pestañas**: *Checklist* (lo de siempre) y *Órdenes de trabajo*: creadas y cerradas, tiempo de cierre, por tipo, taller propio o proveedor, por especialidad y persona, unidades, fallas más reparadas y fallas que volvieron dentro de los 30 días.
+- Impresión masiva de OT con filtro por especialidad, botón para volver a la flota después de crear una OT, y personal cargado a mano en la planilla con id automático.
+
+## Actualizar a la versión 9 (órdenes de trabajo + base preparada)
 No borra ni mueve datos. Crea las hojas *Personal*, *OT* y *OT_Log*, y agrega la columna *ot_id* al final de *Novedades*.
 1. Apps Script: reemplazá todo `Code.gs` por el nuevo y guardá.
 2. Ejecutá **`setup`**. Además de lo de siempre, recorta las columnas y filas vacías que sobran, porque también cuentan para el límite de celdas.

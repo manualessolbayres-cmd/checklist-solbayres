@@ -27,6 +27,7 @@
 .bar input[type=search] { width: 130px; }
 .bar input:focus, .bar select:focus { border-color: var(--gold); }
 .bar .sp { flex: 1; }
+.btn-xls { align-self: stretch; }
 .cnt { font-size: 13px; color: var(--muted); }
 .lista { display: flex; flex-direction: column; gap: 5px; }
 .ot { display: grid; grid-template-columns: 92px 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; background: var(--bg2);
@@ -133,6 +134,7 @@
       <button class="chip" data-v="todas">Todas</button>
     </div>
     <div class="sp"></div>
+    <button type="button" class="btn btn-sec btn-xls" id="btn-xls" onclick="exportar()" title="Descargar en Excel las órdenes del filtro actual, con sus tareas">⬇ Excel</button>
     <button type="button" class="btn btn-primary" onclick="nuevaOT()">+ Nueva OT</button>
   </div>
   <div class="bar">
@@ -179,22 +181,45 @@ function diasTxt(d) { return d === null || d === undefined ? '' : d === 0 ? 'hoy
 
 document.getElementById('f-tipo').innerHTML += Object.keys(TIPO_LBL).map(function (k) { return '<option value="' + k + '">' + TIPO_LBL[k] + '</option>'; }).join('');
 
+// Lo último que se vio queda guardado en el equipo: se muestra al instante y se actualiza en segundo plano.
+const LOCAL_PER = 'ck_ot_personal', LOCAL_OTS = 'ck_ot_listas';
+function leerLocal(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function guardarLocal(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function filtrosActuales() {
+  return { estado: estado, interno: document.getElementById('f-int').value.trim(), tipo: document.getElementById('f-tipo').value,
+           especialidad: document.getElementById('f-esp').value, mecanico: document.getElementById('f-mec').value,
+           desde: document.getElementById('f-desde').value, hasta: document.getElementById('f-hasta').value };
+}
+function usarPersonal(per) {
+  PER = per;
+  const selMec = document.getElementById('f-mec'), selEsp = document.getElementById('f-esp');
+  const vMec = selMec.value, vEsp = selEsp.value;
+  selMec.innerHTML = '<option value="">Todo el personal</option>' + PER.personal.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nombre) + (x.especialidad ? ' · ' + esc(x.especialidad) : '') + '</option>'; }).join('');
+  // especialidades del personal cargado, sin repetir "Hidráulica" / "HIDRAULICA"
+  const esp = {};
+  const linda = function (v) { return (v !== v.toUpperCase() ? 2 : 0) + (/[^\x00-\x7f]/.test(v) ? 1 : 0); };   // prefiere "Hidráulica" a "HIDRAULICA"
+  PER.personal.forEach(function (x) { const v = String(x.especialidad || '').trim(), k = claveEsp(v); if (k && (!esp[k] || linda(v) > linda(esp[k]))) esp[k] = v; });
+  selEsp.innerHTML = '<option value="">Toda especialidad</option>' + Object.keys(esp).sort(function (x, y) { return x.localeCompare(y, 'es'); }).map(function (k) { return '<option value="' + esc(esp[k]) + '">' + esc(esp[k]) + '</option>'; }).join('');
+  selMec.value = vMec; selEsp.value = vEsp;
+  if (selMec.value !== vMec) selMec.value = '';
+  if (selEsp.value !== vEsp) { const m = Array.from(selEsp.options).filter(function (o) { return o.value && claveEsp(o.value) === claveEsp(vEsp); })[0]; selEsp.value = m ? m.value : ''; }
+}
+let cargaN = 0;
 async function cargar() {
-  const lst = document.getElementById('lista');
+  const lst = document.getElementById('lista'), n = ++cargaN;
+  if (!PER) { const p = leerLocal(LOCAL_PER); if (p && p.personal) { p.fresco = false; usarPersonal(p); } }
+  const f = filtrosActuales(), clave = JSON.stringify(f);
+  const listas = leerLocal(LOCAL_OTS) || {};
+  if (listas[clave]) { L = listas[clave]; render(); document.getElementById('cnt').textContent += ' · actualizando…'; }
   try {
-    if (!PER) {
-      PER = await api('personal', {}, { retry: true });
-      document.getElementById('f-mec').innerHTML = '<option value="">Todo el personal</option>' + PER.personal.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nombre) + (x.especialidad ? ' · ' + esc(x.especialidad) : '') + '</option>'; }).join('');
-      // especialidades del personal cargado, sin repetir "Hidráulica" / "HIDRAULICA"
-      const esp = {};
-      const linda = function (v) { return (v !== v.toUpperCase() ? 2 : 0) + (/[^\x00-\x7f]/.test(v) ? 1 : 0); };   // prefiere "Hidráulica" a "HIDRAULICA"
-      PER.personal.forEach(function (x) { const v = String(x.especialidad || '').trim(), k = claveEsp(v); if (k && (!esp[k] || linda(v) > linda(esp[k]))) esp[k] = v; });
-      document.getElementById('f-esp').innerHTML = '<option value="">Toda especialidad</option>' + Object.keys(esp).sort(function (x, y) { return x.localeCompare(y, 'es'); }).map(function (k) { return '<option value="' + esc(esp[k]) + '">' + esc(esp[k]) + '</option>'; }).join('');
-    }
-    L = await api('ots', { estado: estado, interno: document.getElementById('f-int').value.trim(), tipo: document.getElementById('f-tipo').value,
-                           especialidad: document.getElementById('f-esp').value, mecanico: document.getElementById('f-mec').value, desde: document.getElementById('f-desde').value, hasta: document.getElementById('f-hasta').value }, { retry: true });
-    render();
-  } catch (e) { lst.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+    const r = await Promise.all([PER && PER.fresco ? Promise.resolve(PER) : api('personal', {}, { retry: true }), api('ots', f, { retry: true })]);
+    if (n !== cargaN) return;   // llegó tarde: ya se pidió otra cosa
+    if (!PER || !PER.fresco) { r[0].fresco = true; usarPersonal(r[0]); guardarLocal(LOCAL_PER, r[0]); }
+    L = r[1]; render();
+    listas[clave] = L;
+    const claves = Object.keys(listas); if (claves.length > 8) delete listas[claves[0]];   // solo las últimas búsquedas
+    guardarLocal(LOCAL_OTS, listas);
+  } catch (e) { if (n === cargaN && !L) lst.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; else if (n === cargaN) toast(e.message, 'fail'); }
 }
 
 function render() {
@@ -250,6 +275,60 @@ function imprimirSel() {
   if (!ids.length) return;
   if (ids.length > MAX_IMP) return toast('Se pueden imprimir hasta ' + MAX_IMP + ' órdenes por vez. Filtrá o desmarcá algunas.', 'fail');
   window.open('ot.html?ids=' + encodeURIComponent(ids.join(',')) + '&imprimir=1', '_blank');
+}
+
+// ── Exportar a Excel: un archivo con dos hojas (Órdenes y Tareas), con los filtros aplicados ──
+function cargarSheetJS() {
+  return new Promise(function (ok, fail) {
+    if (window.XLSX) return ok();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = function () { fail(new Error('No se pudo cargar el exportador')); };
+    document.head.appendChild(s);
+  });
+}
+function fx(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) + ' ' + f.slice(11, 16) : ''; }
+async function exportar() {
+  const b = document.getElementById('btn-xls');
+  b.disabled = true; b.textContent = 'Preparando…';
+  try {
+    const r = await Promise.all([api('otExport', filtrosActuales(), { retry: true }), cargarSheetJS()]);
+    const d = r[0];
+    if (!d.ots.length) { toast('No hay órdenes con este filtro', 'fail'); return; }
+    const TALLER = function (o) { return o.estado !== 'cerrada' ? '' : o.taller === 'externo' ? 'Proveedor externo' : 'Taller propio'; };
+    const ots = d.ots.map(function (o) {
+      return {
+        'OT': o.id, 'Unidad': o.interno, 'Familia': o.familia, 'Modelo': o.modelo, 'Dominio': o.dominio, 'Tipo': TIPO_LBL[o.tipo] || o.tipo,
+        'Estado': EST_LBL[o.estado] || o.estado, 'Prioridad': PRI_LBL[o.prioridad] || o.prioridad, 'Fuera de servicio': o.fuera_servicio ? 'SI' : 'NO',
+        'Asignada a': o.mecanicos_nombres, 'Especialidad': o.especialidades, 'Tareas': o.tareas, 'Indicaciones': o.descripcion, 'Km': o.km,
+        'Creada': fx(o.fecha_alta), 'Creada por': o.creado_por, 'Inicio': fx(o.fecha_inicio), 'Cierre': fx(o.fecha_cierre), 'Cerrada por': o.cerrado_por,
+        'Días': o.dias, 'Realizado en': TALLER(o), 'Proveedor': o.estado === 'cerrada' && o.taller === 'externo' ? o.proveedor : '',
+        'Observaciones del cierre': o.obs_cierre, 'Motivo de anulación': o.motivo_anulacion
+      };
+    });
+    const tareas = d.tareas.map(function (t) {
+      return {
+        'OT': t.ot, 'Unidad': t.interno, 'Estado OT': EST_LBL[t.estado_ot] || t.estado_ot, 'N°': t.n, 'Falla / tarea': t.item, 'Categoría': t.categoria,
+        'Origen': t.origen, 'Gravedad': t.gravedad, 'Crítico': t.critico ? 'SI' : '', 'Observación del auditor': t.obs, 'Trabajo realizado': t.trabajo,
+        'Realizado en': TALLER({ estado: t.estado_ot, taller: t.taller }), 'Proveedor': t.estado_ot === 'cerrada' && t.taller === 'externo' ? t.proveedor : '',
+        'Cierre': fx(t.fecha_cierre), 'Asignada a': t.mecanicos_nombres, 'Especialidad': t.especialidades
+      };
+    });
+    const wb = XLSX.utils.book_new();
+    const w1 = XLSX.utils.json_to_sheet(ots);
+    w1['!cols'] = [11, 7, 16, 16, 10, 13, 16, 9, 9, 34, 18, 7, 34, 8, 16, 18, 16, 16, 18, 6, 17, 22, 34, 30].map(function (w) { return { wch: w }; });
+    w1['!autofilter'] = { ref: w1['!ref'] };
+    const w2 = XLSX.utils.json_to_sheet(tareas);
+    w2['!cols'] = [11, 7, 16, 4, 36, 22, 9, 9, 7, 36, 44, 17, 22, 16, 34, 18].map(function (w) { return { wch: w }; });
+    w2['!autofilter'] = { ref: w2['!ref'] };
+    XLSX.utils.book_append_sheet(wb, w1, 'Órdenes');
+    XLSX.utils.book_append_sheet(wb, w2, 'Tareas');
+    const hoy = new Date().toISOString().slice(0, 10);
+    const esp = document.getElementById('f-esp').value;
+    XLSX.writeFile(wb, 'ordenes_de_trabajo_' + estado + (esp ? '_' + claveEsp(esp).replace(/[^a-z0-9]+/g, '-') : '') + '_' + hoy + '.xlsx');
+    toast(d.ots.length + (d.ots.length === 1 ? ' orden' : ' órdenes') + ' y ' + d.tareas.length + ' tareas exportadas', 'ok');
+  } catch (e) { toast(e.message, 'fail'); }
+  finally { b.disabled = false; b.textContent = '⬇ Excel'; }
 }
 
 // ── Detalle ─────────────────────────────────────────────

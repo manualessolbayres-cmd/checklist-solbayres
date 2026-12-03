@@ -19,6 +19,7 @@
 .top-right { display: flex; align-items: center; gap: 10px; }
 .clock { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .04em; }
 .upd { font-size: 11px; color: var(--muted); text-align: right; line-height: 1.2; }
+.upd .act { color: var(--gold); font-weight: 600; }
 .icon-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 11px; cursor: pointer; font-family: var(--cond); font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .icon-btn:hover { border-color: var(--gold); color: var(--gold); }
 
@@ -327,12 +328,32 @@ document.getElementById('ro-note').innerHTML = !session
   ? '🔒 Solo lectura. <a href="login.html">Ingresá con tu usuario</a> para cerrar novedades.'
   : (puedeCerrar ? '' : '🔒 Tu rol puede ver las novedades pero no cerrarlas.');
 
-const VERSION_REQUERIDA = 9;
+const VERSION_REQUERIDA = 10;
 let obsCache = {};   // id novedad -> { obs, reporto } (solo si el backend es viejo)
 
-async function cargar() {
+// La última flota se guarda en el equipo: al abrir la pantalla se muestra al instante y se actualiza en segundo plano.
+const FLOTA_LOCAL = 'ck_flota_cache';
+function flotaGuardada() {
   try {
-    DATA = session ? await api('dashboard', {}, { retry: true }) : await apiGet('dashboard');
+    const c = JSON.parse(localStorage.getItem(FLOTA_LOCAL) || 'null');
+    if (c && c.data && Date.now() - c.t < 24 * 3600 * 1000 && c.data.version >= VERSION_REQUERIDA) return c.data;
+  } catch (e) {}
+  return null;
+}
+async function cargar() {
+  if (!DATA) {
+    const g = flotaGuardada();
+    if (g) {
+      try {
+        DATA = g; await normalizar(); llenarFamilias(); render();
+        document.getElementById('upd').innerHTML = 'Guardado ' + esc(DATA.actualizado.slice(11, 16)) + '<br><span class="act">actualizando…</span>';
+      } catch (e) { DATA = null; }
+    }
+  }
+  try {
+    const nuevo = session ? await api('dashboard', {}, { retry: true }) : await apiGet('dashboard');
+    try { localStorage.setItem(FLOTA_LOCAL, JSON.stringify({ t: Date.now(), data: nuevo })); } catch (e) {}
+    DATA = nuevo;
     await normalizar();
     llenarFamilias();
     render();

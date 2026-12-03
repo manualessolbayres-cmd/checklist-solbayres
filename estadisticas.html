@@ -71,6 +71,24 @@ td.int { font-family: var(--cond); font-size: 17px; font-weight: 800; }
 #tip { position: fixed; pointer-events: none; background: #0b0f15; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.45; z-index: 200; display: none; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
 #tip b { font-family: var(--cond); font-size: 14px; }
 
+/* Pestañas */
+.tabs { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 4px; }
+.tab { flex: 1; white-space: nowrap; border: none; background: transparent; color: var(--muted); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 10px; border-radius: 9px; cursor: pointer; }
+.tab.on { background: var(--gold); color: #0d1117; }
+/* Columnas agrupadas (OT creadas / cerradas) */
+.gcols { position: relative; height: 190px; display: flex; align-items: flex-end; gap: 3px; padding-left: 28px; border-bottom: 1px solid var(--border); }
+.gcols .gl { position: absolute; left: 28px; right: 0; border-top: 1px dashed rgba(110,127,150,.18); }
+.gcols .gl span { position: absolute; left: -28px; top: -7px; width: 22px; text-align: right; font-size: 10px; color: var(--muted); }
+.gcol { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-width: 0; cursor: default; }
+.gcol:hover { background: rgba(110,127,150,.08); }
+.gcol i { display: block; flex: 1; max-width: 12px; border-radius: 4px 4px 0 0; }
+.gcols + .x-lbls { padding-left: 28px; gap: 3px; }
+.leg { display: flex; gap: 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.leg span { display: inline-flex; align-items: center; gap: 6px; }
+.leg b { color: var(--text); font-family: var(--cond); font-size: 15px; }
+.nota { font-size: 12px; color: var(--muted); }
+.pill { display: inline-block; font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); margin-left: 6px; }
+
 @media (max-width: 960px) { .grid2, .grid2b { grid-template-columns: 1fr; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .wrap { padding: 12px; } .t-num { font-size: 28px; } .rango { width: 100%; margin-left: 0; } }
 </style>
@@ -83,6 +101,10 @@ td.int { font-family: var(--cond); font-size: 17px; font-weight: 800; }
 </div>
 
 <div class="wrap">
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-t="checklist">Checklist</button>
+    <button class="tab" data-t="ot">Órdenes de trabajo</button>
+  </div>
   <div class="head-row">
     <div class="chips" id="f-dias">
       <button class="chip" data-v="7">7 días</button>
@@ -101,6 +123,7 @@ td.int { font-family: var(--cond); font-size: 17px; font-weight: 800; }
 const session = requireAuth(ROLES_STATS, 'Estadísticas');
 const META_CUMPL = 100; // objetivo: todas las unidades controladas cada día
 let dias = 30;
+let pestania = (location.hash === '#ot') ? 'ot' : 'checklist';
 
 function fd(f) { return f.slice(8, 10) + '/' + f.slice(5, 7); }
 function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
@@ -108,8 +131,8 @@ function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
 async function cargar() {
   document.getElementById('contenido').innerHTML = '<div class="loading"><div class="spinner"></div>Calculando…</div>';
   try {
-    const d = await api('estadisticas', { dias: dias }, { retry: true });
-    render(d);
+    if (pestania === 'ot') renderOT(await api('otEstadisticas', { dias: dias }, { retry: true }));
+    else render(await api('estadisticas', { dias: dias }, { retry: true }));
   } catch (e) {
     document.getElementById('contenido').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>';
   }
@@ -198,6 +221,93 @@ function render(d) {
       '<div class="panel card"><div class="c-title">Por persona</div><div class="tbl-wrap">' + tAud + '</div></div>' +
     '</div></div>';
 }
+
+// ── Órdenes de trabajo ──────────────────────────────────
+// Colores validados para daltonismo sobre el fondo oscuro (creadas/cerradas y los 4 tipos)
+const C_CREADAS = '#c8861a', C_CERRADAS = '#338ced';
+const TIPOS = [['correctivo', 'Correctivo', '#338ced'], ['service', 'Service', '#00a888'], ['preventivo', 'Preventivo', '#d28e05'], ['particular', 'Trabajo particular', '#9887ef']];
+const TALLERES = [['propio', 'Taller propio', '#338ced'], ['externo', 'Proveedor externo', '#d28e05']];
+function dd(v) { return v === null || v === undefined ? '—' : String(v).replace('.', ',') + '<small> d</small>'; }
+function ddt(v) { return v === null || v === undefined ? '—' : String(v).replace('.', ',') + ' d'; }
+function fdh(f) { return f ? f.slice(8, 10) + '/' + f.slice(5, 7) : ''; }
+function segmento(lista, datos, total, unidad) {
+  const bar = total ? lista.filter(function (x) { return datos[x[0]]; }).map(function (x) {
+    return '<div style="flex:' + datos[x[0]] + ';background:' + x[2] + '" data-tip="<b>' + esc(x[1]) + '</b><br>' + datos[x[0]] + ' ' + unidad + ' · ' + pct(datos[x[0]], total) + '%"></div>';
+  }).join('') : '<div style="flex:1;background:var(--bg3)"></div>';
+  const leg = lista.map(function (x) { return '<div class="r"><span class="sq" style="background:' + x[2] + '"></span>' + esc(x[1]) + '<b>' + (datos[x[0]] || 0) + '</b><small>' + pct(datos[x[0]] || 0, total) + '%</small></div>'; }).join('');
+  return '<div class="seg-bar">' + bar + '</div><div class="seg-leg">' + leg + '</div>';
+}
+function tabla(cols, filas, vacio) {
+  if (!filas.length) return '<div class="empty">' + vacio + '</div>';
+  return '<table><thead><tr>' + cols.map(function (c) { return '<th' + (c[1] ? ' class="n"' : '') + '>' + c[0] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    filas.map(function (f) { return '<tr>' + f.map(function (v, i) { return '<td' + (cols[i][1] ? ' class="n"' : '') + (cols[i][2] ? ' class="' + cols[i][2] + '"' : '') + '>' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+}
+function renderOT(d) {
+  const k = d.kpis;
+  document.getElementById('rango').textContent = 'Del ' + fd(d.desde) + ' al ' + fd(d.hasta) + (d.por_semana ? ' · por semana' : '');
+  // Creadas y cerradas en el tiempo (columnas agrupadas, una escala)
+  const max = Math.max.apply(null, d.serie.map(function (x) { return Math.max(x.creadas, x.cerradas); }).concat([1]));
+  const tope = max <= 4 ? 4 : Math.ceil(max / 4) * 4;
+  const gl = [0, .25, .5, .75, 1].map(function (v) { return '<div class="gl" style="bottom:' + v * 100 + '%"><span>' + Math.round(v * tope) + '</span></div>'; }).join('');
+  const h = function (v) { return v ? Math.max(2, v * 100 / tope) : 0; };
+  const cols = d.serie.map(function (x) {
+    return '<div class="gcol" data-tip="<b>' + (d.por_semana ? 'Semana del ' : '') + fdh(x.fecha) + '</b><br>' + x.creadas + ' creadas · ' + x.cerradas + ' cerradas">' +
+      '<i style="height:' + h(x.creadas) + '%;background:' + C_CREADAS + '"></i><i style="height:' + h(x.cerradas) + '%;background:' + C_CERRADAS + '"></i></div>';
+  }).join('');
+  const paso = Math.ceil(d.serie.length / 10);
+  const ult = d.serie.length - 1;
+  const xl = d.serie.map(function (x, i) { return '<span>' + ((i % paso === 0 && ult - i >= paso / 2) || i === ult ? fdh(x.fecha) : '') + '</span>'; }).join('');
+  const totTipo = TIPOS.reduce(function (a, x) { return a + (d.por_tipo[x[0]] || 0); }, 0);
+  const totTaller = d.taller.propio + d.taller.externo;
+  const maxF = Math.max.apply(null, d.fallas.map(function (f) { return f.veces; }).concat([1]));
+  const fallas = d.fallas.length ? d.fallas.map(function (f) {
+    return '<div class="hb" data-tip="<b>' + esc(f.item) + '</b><br>' + f.veces + (f.veces === 1 ? ' vez' : ' veces') + (f.novedad ? ' · novedad del checklist' : ' · tarea escrita') + '"><div class="hb-lbl">' + esc(f.item) + (f.novedad ? '' : '<span class="pill">Tarea</span>') + '</div><div class="hb-val">' + f.veces + '</div>' +
+      '<div class="hb-track"><div class="hb-fill" style="width:' + (f.veces * 100 / maxF) + '%"></div></div></div>';
+  }).join('') : '<div class="empty">Sin órdenes cerradas en el período</div>';
+  const tasa = k.reparadas ? pct(k.volvieron, k.reparadas) : null;
+  document.getElementById('contenido').innerHTML =
+    '<div style="display:flex;flex-direction:column;gap:14px">' +
+    '<div class="tiles">' +
+      tile(k.creadas, 'OT creadas', k.cerradas + ' cerradas · ' + k.anuladas + ' anuladas en el período') +
+      tile(k.abiertas, 'Abiertas hoy', k.en_curso + ' en curso · ' + k.esperando_repuesto + ' esperando repuesto · ' + k.en_taller + (k.en_taller === 1 ? ' unidad' : ' unidades') + ' en taller') +
+      tile(dd(k.dias_prom_cierre), 'Tiempo medio de cierre', k.cerradas ? 'De la creación al cierre · la más larga: ' + ddt(k.dias_max_cierre) : 'Sin OT cerradas en el período') +
+      tile(tasa === null ? '—' : tasa + '<small>%</small>', 'Volvieron a fallar', k.reparadas ? k.volvieron + ' de ' + k.reparadas + ' fallas reparadas volvieron dentro de los 30 días' : 'Sin fallas reparadas con OT en el período', tasa === null ? '' : (tasa > 15 ? 'var(--danger)' : tasa > 5 ? 'var(--warning)' : 'var(--success)')) +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="panel card"><div class="c-title">Creadas y cerradas</div><div class="c-sub">Órdenes de trabajo por ' + (d.por_semana ? 'semana' : 'día') + '</div>' +
+        '<div class="leg"><span><span class="sq" style="background:' + C_CREADAS + '"></span>Creadas <b>' + k.creadas + '</b></span><span><span class="sq" style="background:' + C_CERRADAS + '"></span>Cerradas <b>' + k.cerradas + '</b></span></div>' +
+        '<div class="gcols">' + gl + cols + '</div><div class="x-lbls">' + xl + '</div></div>' +
+      '<div class="panel card"><div class="c-title">Por tipo</div><div class="c-sub">Órdenes creadas en el período</div>' + segmento(TIPOS, d.por_tipo, totTipo, 'OT') +
+        '<div class="c-title" style="margin-top:8px">Dónde se hicieron</div><div class="c-sub">Órdenes cerradas en el período</div>' + segmento(TALLERES, d.taller, totTaller, 'OT') + '</div>' +
+    '</div>' +
+    '<div class="grid2b">' +
+      '<div class="panel card"><div class="c-title">Por especialidad</div><div class="c-sub">Asignadas y cerradas en el período · abiertas hoy · días promedio hasta el cierre</div><div class="tbl-wrap">' +
+        tabla([['Especialidad'], ['Asignadas', 1], ['Cerradas', 1], ['Abiertas', 1], ['Días prom.', 1]], d.especialidades.map(function (e) { return [esc(e.especialidad), e.asignadas, e.cerradas, e.abiertas, ddt(e.dias_prom)]; }), 'Sin órdenes asignadas') + '</div></div>' +
+      '<div class="panel card"><div class="c-title">Por persona</div><div class="c-sub">Carga de trabajo del personal del taller</div><div class="tbl-wrap">' +
+        tabla([['Persona'], ['Asignadas', 1], ['Cerradas', 1], ['Abiertas', 1], ['Días prom.', 1]], d.personas.map(function (x) { return [esc(x.nombre) + (x.especialidad ? '<div class="nota">' + esc(x.especialidad) + '</div>' : ''), x.asignadas, x.cerradas, x.abiertas, ddt(x.dias_prom)]; }), 'Sin órdenes asignadas') + '</div></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="panel card"><div class="c-title">Fallas más reparadas</div><div class="c-sub">Tareas de las órdenes cerradas en el período</div><div class="hbars">' + fallas + '</div></div>' +
+      '<div class="panel card"><div class="c-title">Unidades con más órdenes</div><div class="c-sub">Días en taller: tiempo fuera de servicio dentro del período</div><div class="tbl-wrap">' +
+        tabla([['Unidad', 0, 'int'], ['Familia'], ['OT', 1], ['Abiertas', 1], ['Días en taller', 1]], d.unidades.map(function (u) { return [esc(u.interno), esc(u.familia || ''), u.ots, u.abiertas, ddt(u.dias_taller)]; }), 'Sin órdenes en el período') + '</div>' +
+        (d.proveedores.length ? '<div class="c-title" style="margin-top:8px">Proveedores externos</div><div class="tbl-wrap">' +
+          tabla([['Proveedor'], ['OT', 1], ['Días prom.', 1]], d.proveedores.map(function (x) { return [esc(x.proveedor), x.ots, ddt(x.dias_prom)]; }), '') + '</div>' : '') + '</div>' +
+    '</div>' +
+    '<div class="panel card"><div class="c-title">Calidad de la reparación</div><div class="c-sub">Fallas reparadas con una OT que volvieron a aparecer dentro de los 30 días del cierre' +
+      (k.reparadas > k.maduras ? ' · ' + (k.reparadas - k.maduras) + ' de las reparaciones se cerraron hace menos de 30 días: todavía pueden volver' : '') + '</div><div class="tbl-wrap">' +
+      tabla([['Unidad', 0, 'int'], ['Falla'], ['OT'], ['Cerrada', 1], ['Volvió', 1], ['A los', 1]], d.volvieron.map(function (x) { return [esc(x.interno), esc(x.item), '<a href="ordenes.html?id=' + encodeURIComponent(x.ot) + '" style="color:var(--gold)">' + esc(x.ot) + '</a>', fdh(x.cierre), fdh(x.volvio), x.dias + ' d']; }),
+        k.reparadas ? 'Ninguna falla reparada volvió 👌' : 'Sin fallas reparadas con OT en el período') + '</div></div>' +
+    '</div>';
+}
+
+document.getElementById('tabs').addEventListener('click', function (e) {
+  const b = e.target.closest('.tab'); if (!b || b.dataset.t === pestania) return;
+  pestania = b.dataset.t;
+  this.querySelectorAll('.tab').forEach(function (t) { t.classList.toggle('on', t === b); });
+  history.replaceState(null, '', pestania === 'ot' ? '#ot' : location.pathname);
+  cargar();
+});
+document.querySelectorAll('#tabs .tab').forEach(function (t) { t.classList.toggle('on', t.dataset.t === pestania); });
 
 // Tooltip único para todos los gráficos
 const tip = document.getElementById('tip');
