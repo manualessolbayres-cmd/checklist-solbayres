@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Historial de unidad — SIM Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bar input { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 7px 10px; outline: none; }
+.bar input[type=date] { color-scheme: dark; }
+.bar input:focus { border-color: var(--gold); }
+.bar .btn { padding: 7px 12px; font-size: 13px; }
+/* Buscador de unidad */
+.ac { position: relative; flex: 0 1 300px; min-width: 200px; }
+.ac input { width: 100%; font-size: 16px !important; padding: 9px 12px !important; }
+.ac-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; max-height: 320px; overflow-y: auto; z-index: 45; box-shadow: 0 12px 28px rgba(0,0,0,.5); display: none; scrollbar-width: thin; scrollbar-color: #3b4558 var(--bg2); }
+.ac-list.show { display: block; }
+.ac-op { padding: 9px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid rgba(42,49,64,.6); display: flex; gap: 10px; align-items: baseline; }
+.ac-op b { font-family: var(--cond); font-size: 18px; min-width: 48px; }
+.ac-op small { color: var(--muted); font-size: 12px; }
+.ac-op:last-child { border-bottom: none; }
+.ac-op:hover, .ac-op.act { background: rgba(232,160,32,.12); }
+.ac-op.vacio { color: var(--muted); cursor: default; }
+/* Cabecera de la unidad */
+.u-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }
+.u-num { font-family: var(--cond); font-size: 44px; font-weight: 800; line-height: 1; color: var(--gold); }
+.u-info { flex: 1; min-width: 180px; }
+.u-info .t { font-weight: 600; font-size: 16px; }
+.u-info .s { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.kpi .n { font-family: var(--cond); font-size: 28px; font-weight: 800; line-height: 1; }
+.kpi .l { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.kpi .d { font-size: 12px; color: var(--muted); margin-top: 3px; }
+/* Pestañas */
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tab { background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
+.tab.on { color: var(--gold); border-bottom-color: var(--gold); }
+.tab small { font-family: var(--sans, inherit); font-weight: 600; font-size: 12px; margin-left: 4px; opacity: .8; }
+/* Línea de tiempo */
+.dia { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 2px; }
+.ev { display: grid; grid-template-columns: 46px 26px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 4px; }
+.ev:hover { border-color: #3b4558; border-left-color: var(--c, #3b4558); }
+.ev .h { font-family: var(--cond); font-weight: 700; color: var(--muted); font-size: 14px; }
+.ev .i { font-size: 16px; line-height: 1.2; text-align: center; }
+.ev .t { font-weight: 600; }
+.ev .s { color: var(--muted); margin-top: 2px; }
+.ev.apto { --c: var(--success); } .ev.con_observaciones { --c: var(--amarilla); } .ev.no_apto { --c: var(--danger); }
+.ev.ot { --c: var(--gold); } .ev.cerrada { --c: #338ced; } .ev.anulada { --c: #6e7681; } .ev.resuelta { --c: var(--success); }
+/* Tarjetas (OT y novedades) */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 70px; }
+.card.marca { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,160,32,.35); }
+.c-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.c-id { font-family: var(--cond); font-size: 20px; font-weight: 800; }
+.c-sub { color: var(--muted); font-size: 13px; }
+.c-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-left: auto; }
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 14px; font-size: 13px; }
+.datos .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tarea { border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; font-size: 13px; background: rgba(13,17,23,.35); }
+.tarea .ti { font-weight: 600; font-size: 14px; }
+.cadena { display: flex; flex-direction: column; gap: 3px; border-left: 2px solid rgba(232,160,32,.5); padding-left: 9px; }
+.cadena div { color: #c9d1d9; }
+.cadena .lbl { color: var(--muted); font-family: var(--cond); font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-right: 4px; }
+.trab { color: var(--success); }
+a.lnk, button.lnk { color: var(--gold); text-decoration: none; background: none; border: none; padding: 0; font: inherit; cursor: pointer; font-weight: 600; }
+a.lnk:hover, button.lnk:hover { text-decoration: underline; }
+details.log summary { cursor: pointer; color: var(--muted); font-size: 12px; font-family: var(--cond); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+details.log .l { font-size: 12px; color: #c9d1d9; padding: 3px 0 3px 10px; border-left: 2px solid var(--border); margin-top: 4px; }
+details.log .l b { color: var(--text); }
+.obs { color: #c9d1d9; font-style: italic; }
+/* Controles */
+.row { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 4px; }
+.row:hover { border-color: #3b4558; border-left-color: var(--c); }
+.row.apto { --c: var(--success); } .row.con_observaciones { --c: var(--amarilla); } .row.no_apto { --c: var(--danger); }
+.r-hora { font-family: var(--cond); font-weight: 700; font-size: 13px; color: var(--muted); line-height: 1.15; }
+.r-hora b { display: block; color: var(--text); font-size: 15px; }
+.r-info { min-width: 0; }
+.r-tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+/* Detalle de control */
+.modal.det { max-width: 600px; max-height: 92dvh; overflow-y: auto; gap: 14px; }
+.d-head { display: flex; gap: 14px; align-items: center; }
+.d-head .u-num { font-size: 34px; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.info { background: var(--bg3); border-radius: 9px; padding: 9px 12px; }
+.info .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.info .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+.sec { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.resp { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+.resp div.r { display: flex; gap: 8px; align-items: baseline; padding: 8px 12px; border-bottom: 1px solid rgba(42,49,64,.6); font-size: 13px; }
+.resp div.r:last-child { border-bottom: none; }
+.resp .o { color: #c9d1d9; font-style: italic; }
+.ed { border-left: 3px solid var(--gold); padding: 6px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.ed .m { color: var(--muted); font-size: 12px; }
+.inicio { padding: 26px 18px; text-align: center; color: var(--muted); }
+.inicio b { color: var(--text); }
+@media (max-width: 760px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis .kpi:last-child { grid-column: 1 / -1; }
+  .u-num { font-size: 36px; }
+  .row { grid-template-columns: 58px minmax(0, 1fr); }
+  .r-tags { grid-column: 1 / -1; justify-content: flex-start; }
+  .ac { flex: 1 1 100%; }
+  .bar input[type=date] { flex: 1; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Historial de <span>unidad</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="bar">
+    <div class="ac">
+      <input type="search" id="buscar" placeholder="Buscá la unidad: interno, dominio o familia" autocomplete="off" inputmode="search">
+      <div class="ac-list" id="ac-list"></div>
+    </div>
+    <div class="chips" id="presets">
+      <button class="chip" data-p="30">30 días</button>
+      <button class="chip" data-p="90">90 días</button>
+      <button class="chip" data-p="180">6 meses</button>
+      <button class="chip" data-p="365">1 año</button>
+      <button class="chip on" data-p="todo">Todo</button>
+    </div>
+    <input type="date" id="desde" title="Desde"><input type="date" id="hasta" title="Hasta">
+    <button class="btn btn-sec" onclick="cargar()">Ver</button>
+    <button class="btn btn-sec" id="btn-excel" onclick="exportar()" disabled>⬇ Excel</button>
+  </div>
+  <div id="contenido"><div class="panel inicio">Elegí una unidad para ver <b>todo lo que le pasó</b>: los controles, las novedades que se detectaron (y en qué control), las órdenes de trabajo donde se repararon, quién las hizo y qué se hizo.</div></div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if (event.target === this) cerrarModal()">
+  <div class="modal det" id="det"></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_OT, 'Historial de unidad');
+const RES = { apto: ['Apta', 'b-verde'], con_observaciones: ['Con obs.', 'b-amarilla'], no_apto: ['No apta', 'b-roja'] };
+const EST_OT = { abierta: ['Abierta', 'b-gold'], en_curso: ['En curso', 'b-amarilla'], esperando_repuesto: ['Esperando repuesto', 'b-naranja'], cerrada: ['Cerrada', 'b-verde'], anulada: ['Anulada', ''] };
+const EST_NOV = { pendiente: ['Pendiente', 'b-roja'], en_curso: ['En curso', 'b-amarilla'], resuelta: ['Resuelta', 'b-verde'], anulada: ['Anulada', ''] };
+const TIPO_OT = { correctivo: 'Correctivo', service: 'Service', preventivo: 'Preventivo', particular: 'Particular' };
+const ACCION_OT = { creada: 'Creada', editada: 'Editada', estado: 'Cambio de estado', cerrada: 'Cerrada', anulada: 'Anulada' };
+const TIPO_LOG = { alta: 'Detectada', alta_reincidencia: 'Detectada (reincidencia)', reiteracion: 'Reiterada', reporte_mismo_dia: 'Reportada de nuevo (mismo día)',
+  visto_ok: 'Marcada OK con la novedad abierta', ot: 'Pasó a una OT', ot_quitada: 'Se quitó de la OT', ot_anulada: 'OT anulada: vuelve a pendiente',
+  estado_resuelta: 'Resuelta', estado_en_curso: 'En curso', estado_pendiente: 'Pendiente', correccion: 'Corrección del control' };
+let UNIDADES = [], DATA = null, TAB = 'linea', interno = '';
+
+const fh = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(2, 4) + ' ' + f.slice(11, 16) : '—';
+const fd = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : '—';
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const otNum = o => 'OT-' + String(o).padStart(6, '0');
+const badge = (par, extra) => par ? '<span class="badge ' + par[1] + '">' + par[0] + (extra || '') + '</span>' : '';
+const lnkCk = (id, txt) => '<button type="button" class="lnk" onclick="event.stopPropagation();abrirControl(\'' + esc(id) + '\')">' + esc(txt || id) + '</button>';
+const lnkOt = (id, txt) => '<button type="button" class="lnk" onclick="event.stopPropagation();irA(\'ots\',\'' + esc(id) + '\')">' + esc(txt || id) + '</button>';
+const lnkNov = (id, txt) => '<button type="button" class="lnk" onclick="event.stopPropagation();irA(\'novs\',\'' + esc(id) + '\')">' + esc(txt) + '</button>';
+const tipoCk = c => c === 'barrera' ? '🚧 Barrera' : '✅ Auditoría';
+
+// ── Unidad ──
+function normU(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function sugerir() {
+  const q = normU(document.getElementById('buscar').value.trim()), l = document.getElementById('ac-list');
+  let lista = UNIDADES;
+  if (q) lista = UNIDADES.map(function (u) {
+    const i = normU(u.interno), dom = normU(u.dominio), f = normU(u.familia);
+    const p = i.indexOf(q) === 0 ? 0 : i.indexOf(q) > -1 ? 1 : dom.indexOf(q) > -1 ? 2 : f.indexOf(q) > -1 ? 3 : 9;
+    return { u: u, p: p };
+  }).filter(function (x) { return x.p < 9; }).sort(function (a, b) { return a.p - b.p; }).map(function (x) { return x.u; });
+  l.innerHTML = lista.length ? lista.slice(0, 60).map(function (u, k) {
+    return '<div class="ac-op' + (k === 0 && q ? ' act' : '') + '" data-i="' + esc(u.interno) + '"><b>' + esc(u.interno) + '</b><span>' + esc(u.familia || '') +
+      ' <small>' + esc([u.dominio, u.modelo].filter(Boolean).join(' · ')) + (u.activo ? '' : ' · dada de baja') + '</small></span></div>';
+  }).join('') : '<div class="ac-op vacio">No hay unidades con eso</div>';
+  l.classList.add('show');
+}
+function elegir(i) {
+  interno = i;
+  document.getElementById('buscar').value = i;
+  document.getElementById('ac-list').classList.remove('show');
+  history.replaceState(null, '', 'historial.html?interno=' + encodeURIComponent(i));
+  cargar();
+}
+const buscar = document.getElementById('buscar');
+buscar.addEventListener('focus', function () { this.select(); sugerir(); });
+buscar.addEventListener('input', sugerir);
+buscar.addEventListener('keydown', function (e) {
+  const ops = [...document.querySelectorAll('#ac-list .ac-op[data-i]')];
+  let k = ops.findIndex(function (o) { return o.classList.contains('act'); });
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!ops.length) return;
+    k = e.key === 'ArrowDown' ? Math.min(ops.length - 1, k + 1) : Math.max(0, k - 1);
+    ops.forEach(function (o, j) { o.classList.toggle('act', j === k); }); ops[k].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    e.preventDefault(); const o = ops[k > -1 ? k : 0]; if (o) elegir(o.dataset.i);
+  } else if (e.key === 'Escape') document.getElementById('ac-list').classList.remove('show');
+});
+document.getElementById('ac-list').addEventListener('mousedown', function (e) { const o = e.target.closest('.ac-op[data-i]'); if (o) { e.preventDefault(); elegir(o.dataset.i); } });
+document.addEventListener('click', function (e) { if (!e.target.closest('.ac')) document.getElementById('ac-list').classList.remove('show'); });
+
+// ── Período ──
+function preset(p) {
+  const h = new Date(), d = new Date(h);
+  document.getElementById('hasta').value = iso(h);
+  if (p === 'todo') document.getElementById('desde').value = '';
+  else { d.setDate(h.getDate() - (Number(p) - 1)); document.getElementById('desde').value = iso(d); }
+  if (interno) cargar();
+}
+document.getElementById('presets').addEventListener('click', function (e) {
+  const b = e.target.closest('.chip'); if (!b) return;
+  this.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c === b); });
+  preset(b.dataset.p);
+});
+['desde', 'hasta'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { document.querySelectorAll('#presets .chip').forEach(function (c) { c.classList.remove('on'); }); }); });
+
+// ── Carga ──
+async function cargarUnidades() {
+  try { UNIDADES = (await api('unidadHistorial', {}, { retry: true })).unidades; }
+  catch (e) { document.getElementById('contenido').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+}
+async function cargar() {
+  if (!interno) { buscar.focus(); return; }
+  document.getElementById('contenido').innerHTML = '<div class="loading"><div class="spinner"></div>Armando el historial de la ' + esc(interno) + '…</div>';
+  document.getElementById('btn-excel').disabled = true;
+  try {
+    DATA = await api('unidadHistorial', { interno: interno, desde: document.getElementById('desde').value, hasta: document.getElementById('hasta').value }, { retry: true });
+    UNIDADES = DATA.unidades;
+    document.getElementById('btn-excel').disabled = false;
+    render();
+  } catch (e) { document.getElementById('contenido').innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
+}
+
+// ── Pantalla ──
+function render() {
+  const d = DATA, u = d.unidad, r = d.resumen;
+  const per = d.desde ? fd(d.desde) + ' al ' + fd(d.hasta) : 'Todo el historial hasta el ' + fd(d.hasta);
+  const kpi = (n, l, det) => '<div class="kpi"><div class="n">' + n + '</div><div class="l">' + l + '</div>' + (det ? '<div class="d">' + det + '</div>' : '') + '</div>';
+  const tabs = [['linea', 'Línea de tiempo', ''], ['ots', 'Órdenes de trabajo', r.ots], ['novs', 'Novedades', r.novedades], ['ctrl', 'Controles', r.controles]];
+  document.getElementById('contenido').innerHTML =
+    '<div class="panel u-head"><div class="u-num">' + esc(u.interno) + '</div><div class="u-info"><div class="t">' + esc(u.familia || '—') + (u.activo ? '' : ' <span class="badge">Dada de baja</span>') + '</div>' +
+      '<div class="s">' + esc([u.dominio, u.modelo].filter(Boolean).join(' · ') || 'Sin dominio ni modelo cargados') + '</div><div class="s">📅 ' + esc(per) + '</div></div></div>' +
+    '<div class="kpis">' +
+      kpi(r.controles, 'Controles', r.auditorias + ' auditorías · ' + r.barrera + ' barrera') +
+      kpi(r.no_apto, 'No apta', 'controles con resultado no apta') +
+      kpi(r.novedades, 'Novedades', r.novedades_abiertas + ' abiertas') +
+      kpi(r.reincidencias, 'Reincidencias', 'fallas que volvieron') +
+      kpi(r.ots, 'Órdenes de trabajo', r.ots_abiertas + ' abiertas · ' + r.ots_cerradas + ' cerradas') +
+    '</div>' +
+    '<div class="tabs" id="tabs">' + tabs.map(function (t) { return '<button class="tab' + (TAB === t[0] ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + (t[2] !== '' ? '<small>' + t[2] + '</small>' : '') + '</button>'; }).join('') + '</div>' +
+    '<div id="panel-tab"></div>';
+  document.getElementById('tabs').addEventListener('click', function (e) { const b = e.target.closest('.tab'); if (b) { TAB = b.dataset.t; pintarTab(); } });
+  pintarTab();
+}
+function pintarTab() {
+  document.querySelectorAll('#tabs .tab').forEach(function (b) { b.classList.toggle('on', b.dataset.t === TAB); });
+  const el = document.getElementById('panel-tab');
+  el.innerHTML = TAB === 'linea' ? linea() : TAB === 'ots' ? listaOts() : TAB === 'novs' ? listaNovs() : listaCtrl();
+}
+function irA(tab, id) {
+  cerrarModal(); TAB = tab; pintarTab();
+  const c = document.getElementById('c-' + id);
+  if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.add('marca'); setTimeout(function () { c.classList.remove('marca'); }, 2200); }
+  else toast('Fuera del período elegido: probá con "Todo"', 'err');
+}
+
+// Línea de tiempo: todo mezclado y ordenado por fecha
+function linea() {
+  const ev = [], d = DATA, novPorId = {};
+  d.novedades.forEach(function (n) { novPorId[n.id] = n; });
+  d.controles.forEach(function (c) {
+    const det = c.novedades.filter(function (x) { return x.accion === 'detectada'; }), rei = c.novedades.filter(function (x) { return x.accion === 'reiterada'; });
+    ev.push({ f: c.fecha_hora, cls: c.resultado, i: c.tipo === 'barrera' ? '🚧' : '✅', go: 'abrirControl(\'' + esc(c.id) + '\')',
+      t: (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + ' ' + badge(RES[c.resultado]) + (c.cant_no_ok ? ' <span class="badge">' + c.cant_no_ok + ' NO OK</span>' : ''),
+      s: esc(c.usuario_nombre) + ' · ' + esc(c.id) + (det.length ? ' · <b>detectó ' + det.length + '</b>: ' + det.map(function (x) { return esc(x.item); }).join(', ') : '') +
+         (rei.length ? ' · reiteró ' + rei.length + ': ' + rei.map(function (x) { return esc(x.item); }).join(', ') : '') + (c.ediciones ? ' · ✏️ corregido' : ''), o: 1 });
+  });
+  d.ots.forEach(function (o) {
+    const nov = o.tareas.filter(function (t) { return t.nov_id; }).length;
+    ev.push({ f: o.fecha_alta, cls: 'ot', i: '🛠️', go: 'irA(\'ots\',\'' + esc(o.id) + '\')',
+      t: otNum(o.numero) + ' creada · ' + esc(TIPO_OT[o.tipo] || o.tipo), s: esc(o.creado_por) + ' · asignada a ' + esc(o.mecanicos_nombres || '—') + ' · ' + o.tareas.length + ' tareas (' + nov + ' de novedades)', o: 2 });
+    if (o.estado === 'cerrada' || o.estado === 'anulada') ev.push({ f: o.fecha_cierre, cls: o.estado, i: o.estado === 'cerrada' ? '🏁' : '🚫', go: 'irA(\'ots\',\'' + esc(o.id) + '\')',
+      t: otNum(o.numero) + (o.estado === 'cerrada' ? ' cerrada' : ' anulada'),
+      s: esc(o.cerrado_por) + (o.estado === 'cerrada' ? ' · ' + (o.taller === 'externo' ? 'proveedor ' + esc(o.proveedor) : 'taller propio') + ' · ' + o.dias + (o.dias === 1 ? ' día' : ' días') : ' · ' + esc(o.motivo_anulacion)), o: 3 });
+  });
+  d.novedades.forEach(function (n) {
+    if (n.estado === 'resuelta' && !(n.ot_id && n.ot_estado === 'cerrada')) ev.push({ f: n.fecha_resolucion, cls: 'resuelta', i: '✔️', go: 'irA(\'novs\',\'' + esc(n.id) + '\')',
+      t: 'Novedad resuelta sin OT: ' + esc(n.item), s: esc(n.resuelto_por) + (n.comentario_resolucion ? ' · "' + esc(n.comentario_resolucion) + '"' : ''), o: 3 });
+  });
+  if (!ev.length) return '<div class="panel empty">No hay movimientos en el período</div>';
+  // más nuevo arriba; en el mismo momento, lo que pasa después (cierre) va arriba de lo anterior (alta)
+  ev.sort(function (a, b) { return b.f.localeCompare(a.f) || b.o - a.o; });
+  let dia = '', html = '';
+  ev.forEach(function (e) {
+    const dd = e.f.slice(0, 10);
+    if (dd !== dia) { dia = dd; html += '<div class="dia">' + fd(dd) + '</div>'; }
+    html += '<div class="ev ' + e.cls + '" role="button" tabindex="0" onclick="' + e.go + '"><div class="h">' + esc(e.f.slice(11, 16)) + '</div><div class="i">' + e.i + '</div><div><div class="t">' + e.t + '</div><div class="s">' + e.s + '</div></div></div>';
+  });
+  return html;
+}
+
+// Cadena de una novedad: dónde se detectó, quién la volvió a reportar
+function cadena(n) {
+  if (!n) return '';
+  const o = n.origen;
+  return '<div class="cadena">' +
+    (o ? '<div><span class="lbl">Detectada</span>' + lnkCk(o.checklist_id) + ' · ' + fh(o.fecha_hora) + ' · ' + esc(o.usuario_nombre) + ' · ' + tipoCk(o.control) + (o.obs ? ' · <span class="obs">"' + esc(o.obs) + '"</span>' : '') + '</div>'
+       : '<div><span class="lbl">Detectada</span><span class="muted">sin control registrado</span></div>') +
+    (n.reiteraciones.length ? '<div><span class="lbl">Reiterada ' + n.reiteraciones.length + (n.reiteraciones.length === 1 ? ' vez' : ' veces') + '</span>' +
+      n.reiteraciones.map(function (x) { return lnkCk(x.checklist_id, fh(x.fecha_hora)) + ' <span class="muted">(' + esc(x.usuario_nombre) + ')</span>'; }).join(' · ') + '</div>' : '') +
+    (n.reincide_de ? '<div><span class="lbl">Reincidencia de</span>' + (DATA.novedades.some(function (x) { return x.id === n.reincide_de; }) ? lnkNov(n.reincide_de, n.reincide_de) : esc(n.reincide_de) + ' <span class="muted">(fuera del período)</span>') + '</div>' : '') +
+  '</div>';
+}
+
+function listaOts() {
+  if (!DATA.ots.length) return '<div class="panel empty">No hay órdenes de trabajo en el período</div>';
+  const novPorId = {};
+  DATA.novedades.forEach(function (n) { novPorId[n.id] = n; });
+  return '<div style="display:flex;flex-direction:column;gap:10px">' + DATA.ots.map(function (o) {
+    return '<div class="card" id="c-' + esc(o.id) + '">' +
+      '<div class="c-head"><div class="c-id">' + otNum(o.numero) + '</div><div class="c-sub">' + esc(TIPO_OT[o.tipo] || o.tipo) + ' · ' + o.dias + (o.dias === 1 ? ' día' : ' días') + '</div>' +
+        '<div class="c-tags">' + badge(EST_OT[o.estado]) + (o.prioridad === 'urgente' ? '<span class="badge b-roja">Urgente</span>' : o.prioridad === 'alta' ? '<span class="badge b-naranja">Prioridad alta</span>' : '') + (o.fuera_servicio ? '<span class="badge">🔧 En taller</span>' : '') + '</div></div>' +
+      '<div class="datos">' +
+        '<div><div class="k">Creada</div>' + fh(o.fecha_alta) + ' · ' + esc(o.creado_por) + '</div>' +
+        '<div><div class="k">Asignada a</div>' + esc(o.mecanicos_nombres || '—') + '</div>' +
+        (o.fecha_cierre ? '<div><div class="k">' + (o.estado === 'anulada' ? 'Anulada' : 'Cerrada') + '</div>' + fh(o.fecha_cierre) + ' · ' + esc(o.cerrado_por) + '</div>' : '') +
+        (o.estado === 'cerrada' ? '<div><div class="k">Dónde se hizo</div>' + (o.taller === 'externo' ? 'Proveedor externo: ' + esc(o.proveedor) : 'Taller propio') + '</div>' : '') +
+        (o.km ? '<div><div class="k">Km</div>' + esc(o.km) + '</div>' : '') +
+      '</div>' +
+      (o.descripcion ? '<div class="obs">' + esc(o.descripcion) + '</div>' : '') +
+      o.tareas.map(function (t, k) {
+        const n = t.nov_id ? novPorId[t.nov_id] : null;
+        return '<div class="tarea"><div class="ti">' + (k + 1) + '. ' + esc(t.item) + (t.critico ? ' <span class="badge critico">Crítico</span>' : '') +
+          (t.nov_id ? ' ' + (n ? lnkNov(n.id, '· ver novedad') : '<span class="muted" style="font-size:12px">· novedad fuera del período</span>') : ' <span class="muted" style="font-size:12px">· tarea agregada a mano</span>') + '</div>' +
+          (n ? cadena(n) : '') +
+          (t.trabajo ? '<div class="trab">🔧 ' + esc(t.trabajo) + '</div>' : '') + '</div>';
+      }).join('') +
+      (o.obs_cierre ? '<div><span class="muted">Observación del cierre:</span> ' + esc(o.obs_cierre) + '</div>' : '') +
+      (o.motivo_anulacion ? '<div><span class="muted">Motivo de anulación:</span> ' + esc(o.motivo_anulacion) + '</div>' : '') +
+      (o.log.length ? '<details class="log"><summary>Historial de la orden (' + o.log.length + ')</summary>' + o.log.map(function (l) {
+        return '<div class="l"><b>' + fh(l.fecha_hora) + '</b> · ' + esc(l.usuario_nombre) + ' · ' + esc(ACCION_OT[l.accion] || l.accion) + (l.detalle ? ': ' + esc(l.detalle.replace(/ \[[^\]]+\]$/, '')) : '') + '</div>';
+      }).join('') + '</details>' : '') +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function listaNovs() {
+  if (!DATA.novedades.length) return '<div class="panel empty">No hay novedades en el período</div>';
+  return '<div style="display:flex;flex-direction:column;gap:10px">' + DATA.novedades.map(function (n) {
+    return '<div class="card" id="c-' + esc(n.id) + '">' +
+      '<div class="c-head"><div class="c-id" style="font-size:17px">' + esc(n.item) + '</div><div class="c-sub">' + esc(n.categoria) + ' · ' + esc(n.id) + '</div>' +
+        '<div class="c-tags">' + badge(EST_NOV[n.estado]) + (n.estado !== 'resuelta' ? '<span class="badge b-' + esc(n.gravedad) + '"><i class="dot g-' + esc(n.gravedad) + '"></i>' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>' : '') +
+        (n.critico ? '<span class="badge critico">Crítico</span>' : '') + (n.reincide_de ? '<span class="badge b-naranja">Reincidencia</span>' : '') + '</div></div>' +
+      cadena(n) +
+      '<div class="datos">' +
+        '<div><div class="k">Orden de trabajo</div>' + (n.ot_id ? lnkOt(n.ot_id, otNum(n.ot_numero)) + ' ' + badge(EST_OT[n.ot_estado]) : '<span class="muted">Sin OT</span>') + '</div>' +
+        (n.fecha_resolucion ? '<div><div class="k">Resuelta</div>' + fh(n.fecha_resolucion) + ' · ' + esc(n.resuelto_por) + '</div>' : '') +
+      '</div>' +
+      (n.comentario_resolucion ? '<div class="trab">🔧 ' + esc(n.comentario_resolucion) + '</div>' : '') +
+      (n.eventos.length ? '<details class="log"><summary>Historial de la novedad (' + n.eventos.length + ')</summary>' + n.eventos.map(function (l) {
+        return '<div class="l"><b>' + fh(l.fecha_hora) + '</b> · ' + esc(l.usuario_nombre) + ' · ' + esc(TIPO_LOG[l.tipo] || l.tipo.replace(/_/g, ' ')) +
+          (l.checklist_id ? ' en ' + lnkCk(l.checklist_id) : '') + (l.detalle ? ': ' + esc(l.detalle) : '') + '</div>';
+      }).join('') + '</details>' : '') +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function listaCtrl() {
+  if (!DATA.controles.length) return '<div class="panel empty">No hay controles en el período</div>';
+  return DATA.controles.map(function (c) {
+    const det = c.novedades.filter(function (x) { return x.accion === 'detectada'; }).length, rei = c.novedades.length - det;
+    const info = c.tipo === 'barrera' ? esc(c.movimiento) + ' · chofer ' + esc(c.chofer) : 'Turno ' + esc(c.turno) + (c.km ? ' · ' + esc(c.km) + ' km' : '');
+    return '<div class="row ' + esc(c.resultado) + '" role="button" tabindex="0" onclick="abrirControl(\'' + esc(c.id) + '\')">' +
+      '<div class="r-hora"><b>' + esc(c.fecha_hora.slice(11, 16)) + '</b>' + esc(fd(c.fecha_hora)) + '</div>' +
+      '<div class="r-info"><div>' + tipoCk(c.tipo) + ' · ' + esc(c.usuario_nombre) + '</div><div class="muted">' + info + ' · ' + esc(c.id) + '</div></div>' +
+      '<div class="r-tags">' + badge(RES[c.resultado], (c.no_apto_criterio ? ' · criterio' : '') + (c.cant_no_ok ? ' · ' + c.cant_no_ok + ' NO OK' : '')) +
+        (det ? '<span class="badge b-gold">Detectó ' + det + '</span>' : '') + (rei ? '<span class="badge">Reiteró ' + rei + '</span>' : '') +
+        (c.tipo === 'barrera' && c.cargado === 'SI' ? '<span class="badge b-naranja">Cargado</span>' : '') + (c.ediciones ? '<span class="badge" title="Corregido">✏️ ' + c.ediciones + '</span>' : '') + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+// ── Detalle del control (con las novedades que abrió y su OT) ──
+async function abrirControl(id) {
+  const el = document.getElementById('det');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div>Cargando…</div>';
+  document.getElementById('modal').classList.add('show');
+  try {
+    const d = await api('controlDetalle', { id: id }, { retry: true });
+    const c = d.control, r = RES[c.resultado] || ['—', ''];
+    const LBL = { no_ok: '<span class="badge b-roja">NO OK</span>', na: '<span class="badge">N/A</span>' };
+    const novs = d.novedades || [];
+    el.innerHTML =
+      '<div class="d-head"><div class="u-num">' + esc(c.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + ' · ' + esc(fh(c.fecha_hora)) + '</div>' +
+      '<div class="muted" style="font-size:13px">' + esc(c.id) + ' · ' + esc(c.usuario_nombre) + ' · turno ' + esc(c.turno) + '</div></div>' +
+      '<button class="btn-ghost" onclick="cerrarModal()" style="font-size:16px">✕</button></div>' +
+      '<div class="info-grid">' +
+        '<div class="info"><div class="k">Resultado</div><div class="v"><span class="badge ' + r[1] + '">' + r[0] + '</span></div></div>' +
+        '<div class="info"><div class="k">Ítems</div><div class="v">' + c.total_items + ' · ' + c.cant_no_ok + ' NO OK · ' + c.cant_na + ' N/A</div></div>' +
+        (c.tipo === 'barrera'
+          ? '<div class="info"><div class="k">Movimiento · chofer</div><div class="v">' + esc(c.movimiento) + ' · ' + esc(c.chofer) + '</div></div>' +
+            '<div class="info"><div class="k">Camión cargado</div><div class="v">' + (c.cargado === 'SI' ? 'SÍ' + (c.cargado_obs ? ' — <i>' + esc(c.cargado_obs) + '</i>' : '') : 'NO') + '</div></div>'
+          : '<div class="info"><div class="k">Km</div><div class="v">' + esc(c.km || '—') + '</div></div><div class="info"><div class="k">Horómetro</div><div class="v">' + esc(c.horometro || '—') + '</div></div>') +
+      '</div>' +
+      (c.no_apto_motivo ? '<div class="info" style="border:1px solid rgba(248,81,73,.45)"><div class="k" style="color:var(--danger)">⛔ No apta por criterio del auditor</div><div class="v" style="font-weight:500">' + esc(c.no_apto_motivo) + '</div></div>' : '') +
+      (c.observaciones ? '<div class="info"><div class="k">Observaciones generales</div><div class="v" style="font-weight:500">' + esc(c.observaciones) + '</div></div>' : '') +
+      '<div class="sec">NO OK y N/A</div>' +
+      (d.respuestas.length ? '<div class="resp">' + d.respuestas.map(function (x) {
+        return '<div class="r">' + LBL[x.estado] + '<div><div>' + esc(x.descripcion) + (x.critico ? ' <span class="badge critico">Crítico</span>' : '') + '</div>' + (x.obs ? '<div class="o">"' + esc(x.obs) + '"</div>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<div class="muted" style="font-size:13px">Todo OK ✅</div>') +
+      '<div class="sec">Novedades de este control y su reparación</div>' +
+      (novs.length ? '<div class="resp">' + novs.map(function (n) {
+        return '<div class="r"><div style="flex:1"><div><b>' + esc(n.item) + '</b> ' + (n.accion === 'alta' || n.accion === 'alta_reincidencia' ? '<span class="badge b-gold">Detectada acá</span>' : '<span class="badge">Reiterada</span>') + ' ' + badge(EST_NOV[n.estado]) + '</div>' +
+          '<div style="margin-top:3px">' + (n.ot_id ? 'OT: ' + lnkOt(n.ot_id, n.ot_id) + ' ' + badge(EST_OT[n.ot_estado]) + (n.ot_fecha_cierre && n.ot_estado === 'cerrada' ? ' · ' + fh(n.ot_fecha_cierre) : '') : '<span class="muted">Sin OT</span>') + '</div>' +
+          (n.comentario_resolucion ? '<div class="o">' + esc(n.comentario_resolucion) + '</div>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<div class="muted" style="font-size:13px">Este control no abrió ni reiteró novedades.</div>') +
+      (d.ediciones.length ? '<div class="sec">Correcciones (' + d.ediciones.length + ')</div>' + d.ediciones.map(function (e) {
+        return '<div class="ed"><div><b>' + esc(e.usuario_nombre) + '</b> <span class="m">· ' + esc(fh(e.fecha_hora)) + '</span></div><div>Motivo: ' + esc(e.motivo) + '</div><div class="m">' + esc(e.cambios) + '</div></div>';
+      }).join('') : '');
+  } catch (e) { el.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button>'; }
+}
+function cerrarModal() { document.getElementById('modal').classList.remove('show'); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarModal(); });
+
+// ── Excel para auditoría: controles, novedades (con control de origen), OT y tareas ──
+function cargarXlsx() {
+  return new Promise(function (ok, mal) {
+    if (window.XLSX) return ok();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = function () { mal(new Error('No se pudo cargar el generador de Excel')); };
+    document.head.appendChild(s);
+  });
+}
+async function exportar() {
+  if (!DATA) return;
+  const btn = document.getElementById('btn-excel'); btn.disabled = true;
+  try {
+    await cargarXlsx();
+    const d = DATA, novPorId = {};
+    d.novedades.forEach(function (n) { novPorId[n.id] = n; });
+    const ctrl = d.controles.map(function (c) { return { 'Fecha y hora': c.fecha_hora, 'Control': c.id, 'Tipo': c.tipo === 'barrera' ? 'Barrera' : 'Auditoría', 'Turno': c.turno, 'Hizo': c.usuario_nombre,
+      'Resultado': (RES[c.resultado] || [c.resultado])[0], 'NO OK': c.cant_no_ok, 'Km': c.km, 'Movimiento': c.movimiento, 'Chofer': c.chofer, 'Cargado': c.cargado,
+      'Novedades detectadas': c.novedades.filter(function (x) { return x.accion === 'detectada'; }).map(function (x) { return x.item; }).join(' | '),
+      'Novedades reiteradas': c.novedades.filter(function (x) { return x.accion === 'reiterada'; }).map(function (x) { return x.item; }).join(' | '),
+      'Correcciones': c.ediciones, 'Observaciones': c.observaciones }; });
+    const novs = d.novedades.map(function (n) { return { 'Novedad': n.id, 'Ítem': n.item, 'Categoría': n.categoria, 'Crítico': n.critico ? 'Sí' : 'No', 'Estado': (EST_NOV[n.estado] || [n.estado])[0], 'Reportes': n.reportes,
+      'Detectada (fecha)': n.origen ? n.origen.fecha_hora : '', 'Detectada en control': n.origen ? n.origen.checklist_id : '', 'Detectada por': n.origen ? n.origen.usuario_nombre : '',
+      'Reiterada en controles': n.reiteraciones.map(function (x) { return x.checklist_id + ' (' + x.fecha_hora.slice(0, 16) + ')'; }).join(' | '),
+      'Reincidencia de': n.reincide_de, 'OT': n.ot_id, 'Estado OT': n.ot_id ? (EST_OT[n.ot_estado] || [n.ot_estado])[0] : '',
+      'Resuelta': n.fecha_resolucion, 'Resuelta por': n.resuelto_por, 'Qué se hizo': n.comentario_resolucion, 'Última observación': n.ultima_obs }; });
+    const ots = d.ots.map(function (o) { return { 'OT': otNum(o.numero), 'Tipo': TIPO_OT[o.tipo] || o.tipo, 'Estado': (EST_OT[o.estado] || [o.estado])[0], 'Prioridad': o.prioridad, 'Creada': o.fecha_alta, 'Creada por': o.creado_por,
+      'Asignada a': o.mecanicos_nombres, 'Inicio': o.fecha_inicio, 'Cierre': o.fecha_cierre, 'Cerrada por': o.cerrado_por, 'Días': o.dias,
+      'Taller': o.estado === 'cerrada' ? (o.taller === 'externo' ? 'Externo' : 'Propio') : '', 'Proveedor': o.proveedor, 'Km': o.km, 'Descripción': o.descripcion, 'Obs. cierre': o.obs_cierre, 'Motivo anulación': o.motivo_anulacion }; });
+    const tareas = [];
+    d.ots.forEach(function (o) { o.tareas.forEach(function (t, k) {
+      const n = t.nov_id ? novPorId[t.nov_id] : null;
+      tareas.push({ 'OT': otNum(o.numero), 'Estado OT': (EST_OT[o.estado] || [o.estado])[0], 'N°': k + 1, 'Tarea': t.item, 'Origen': t.nov_id ? 'Novedad' : 'Agregada a mano', 'Novedad': t.nov_id,
+        'Detectada en control': n && n.origen ? n.origen.checklist_id : '', 'Detectada (fecha)': n && n.origen ? n.origen.fecha_hora : '', 'Detectada por': n && n.origen ? n.origen.usuario_nombre : '',
+        'Reiteraciones': n ? n.reiteraciones.length : '', 'Trabajo realizado': t.trabajo, 'Taller': o.estado === 'cerrada' ? (o.taller === 'externo' ? 'Externo: ' + o.proveedor : 'Propio') : '', 'Cierre OT': o.fecha_cierre });
+    }); });
+    const wb = XLSX.utils.book_new();
+    [['Controles', ctrl], ['Novedades', novs], ['Órdenes', ots], ['Tareas', tareas]].forEach(function (x) {
+      const ws = XLSX.utils.json_to_sheet(x[1].length ? x[1] : [{ '': 'Sin datos en el período' }]);
+      ws['!cols'] = Object.keys(x[1][0] || { a: 1 }).map(function (k) { return { wch: Math.min(48, Math.max(10, k.length + 2)) }; });
+      XLSX.utils.book_append_sheet(wb, ws, x[0]);
+    });
+    XLSX.writeFile(wb, 'historial_' + d.unidad.interno + '_' + (d.desde || 'inicio') + '_a_' + d.hasta + '.xlsx');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { btn.disabled = false; }
+}
+
+if (session) {
+  renderUserBadge(session, 'user-badge');
+  preset('todo');
+  const q = new URLSearchParams(location.search).get('interno');
+  cargarUnidades().then(function () { if (q) elegir(q); else buscar.focus(); });
+}
+</script>
+</body>
+</html>

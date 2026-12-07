@@ -713,6 +713,7 @@ function abrirDetalle(interno) {
   document.getElementById('drawer').innerHTML =
     '<div class="drawer-head"><div class="tile-num">' + esc(u.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + esc(u.familia) + '</div>' +
     '<div class="muted" style="font-size:13px">' + esc([u.modelo, u.dominio].filter(Boolean).join(' · ')) + '</div></div>' +
+    (session && ROLES_OT.indexOf(session.rol) > -1 && !document.body.classList.contains('tv') ? '<a class="icon-btn" href="historial.html?interno=' + encodeURIComponent(u.interno) + '" title="Historial de la unidad" style="text-decoration:none;font-size:13px;font-family:var(--cond);font-weight:800;letter-spacing:.04em;padding:0 10px;width:auto">🗂 HISTORIAL</a>' : '') +
     '<button class="icon-btn" onclick="cerrarDetalle()">✕</button></div>' +
     '<div class="drawer-body">' +
       '<div class="info-grid">' +
