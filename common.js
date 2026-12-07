@@ -3,7 +3,8 @@
 //  La URL del backend está SOLO acá: al redeployar se cambia en un único lugar.
 // ============================================================================
 
-const API = 'https://script.google.com/macros/s/AKfycbwFn1ddttiEWT-7cbkaLJXRRrFhaw6ynpoGF0-1sQWiR-vRCMrXeA-54Wwkhjqz8OSv/exec';
+// Backend en Supabase (antes: Apps Script). Mismas rutas y respuestas.
+const API = 'https://gmmejryfjqizjeocfyff.supabase.co/functions/v1/api';
 
 const AUTH_KEY = 'ck_session';
 const AUTH_TTL = 12 * 60 * 60 * 1000; // 12 horas (igual que el backend)
@@ -62,7 +63,7 @@ function logout() {
 }
 
 // ── Llamadas al backend ─────────────────────────────────────────────────────
-// Todo por POST (form-urlencoded: no dispara preflight CORS en Apps Script).
+// Todo por POST (form-urlencoded: no dispara preflight CORS).
 // opts.retry = true -> reintenta errores de red / HTML de Apps Script.
 // Es seguro usarlo en lecturas y en guardarChecklist (tiene req_id).
 async function api(path, params, opts) {
@@ -81,7 +82,7 @@ async function api(path, params, opts) {
         body: body
       });
       const txt = await res.text();
-      // Apps Script devuelve una página HTML cuando falla o está saturado
+      // Si el servidor devuelve una página HTML (caído o saturado), se reintenta
       if (txt.trim().charAt(0) === '<') throw new Error('El servidor no respondió bien. Probá de nuevo en unos segundos.');
       const data = JSON.parse(txt);
       if (!data.ok) {
