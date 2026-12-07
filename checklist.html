@@ -279,7 +279,7 @@ function bannerCorreccion() {
   const el = document.getElementById('edit-banner');
   if (!CTRL) { el.innerHTML = ''; return; }
   const f = CTRL.fecha_hora;
-  el.innerHTML = '<div class="edit-banner">✏️ <div>Corrigiendo el ' + (CTRL.tipo === 'barrera' ? 'chequeo' : 'control') + ' del <b>' + esc(f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16)) + '</b> de ' + esc(CTRL.usuario_nombre) +
+  el.innerHTML = '<div class="edit-banner">✏️ <div>Corrigiendo el ' + (CTRL.tipo === 'barrera' ? 'chequeo' : 'control') + (CTRL.nro ? ' <b>' + esc(CTRL.nro) + '</b>' : '') + ' del <b>' + esc(f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16)) + '</b> de ' + esc(CTRL.usuario_nombre) +
     (CTRL.ediciones ? ' · ya corregido ' + CTRL.ediciones + (CTRL.ediciones === 1 ? ' vez' : ' veces') : '') + '</div>' +
     '<button type="button" class="btn btn-sec" onclick="cambiarUnidad()">Cambiar unidad</button></div>';
 }
@@ -742,7 +742,7 @@ function mostrarResultado(interno, r) {
   document.getElementById('paso-resultado').innerHTML =
     '<div class="panel res ' + esc(r.resultado) + '"><div class="res-icon">' + res.icon + '</div>' +
     '<div class="res-title">' + res.titulo + '</div>' +
-    '<div class="res-sub">Unidad ' + esc(interno) + (r.total ? ' · ' + r.total + ' ítems · ' + (r.no_ok || 0) + ' NO OK' : '') + (r.duplicado ? ' · ya estaba guardado' : '') + '</div>' +
+    '<div class="res-sub">' + (r.nro ? (BARRERA ? 'Chequeo' : 'Control') + ' <b style="color:var(--gold)">' + esc(r.nro) + '</b> · ' : '') + 'Unidad ' + esc(interno) + (r.total ? ' · ' + r.total + ' ítems · ' + (r.no_ok || 0) + ' NO OK' : '') + (r.duplicado ? ' · ya estaba guardado' : '') + '</div>' +
     (r.no_apto_criterio ? '<div class="res-sub">Declarada <b style="color:var(--danger)">no apta por criterio del auditor</b>: queda en rojo hasta que la liberen.</div>' : '') +
     (r.tipo === 'barrera' ? '<div class="res-sub">Chofer: <b style="color:var(--text)">' + esc(r.chofer) + '</b> · Camión cargado: <b style="color:' + (r.cargado === 'SI' ? 'var(--naranja)' : 'var(--success)') + '">' + (r.cargado === 'SI' ? 'SÍ' : 'NO') + '</b></div>' : '') +
     '</div>' +

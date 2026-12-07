@@ -33,6 +33,7 @@
 .r-int { font-family: var(--cond); font-size: 20px; font-weight: 800; }
 .r-info { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .r-info .muted { margin-left: 4px; }
+.r-nro { font-family: var(--cond); font-weight: 700; color: var(--gold); margin-right: 6px; letter-spacing: .02em; }
 .r-tags { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
 .btn-edit { background: rgba(232,160,32,.12); border: 1px solid rgba(232,160,32,.5); color: var(--gold); font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .04em; padding: 5px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; text-decoration: none; }
 .btn-edit:hover { background: var(--gold); color: #0d1117; }
@@ -137,7 +138,7 @@ function render() {
     return '<div class="row ' + esc(c.resultado) + '" role="button" tabindex="0" onclick="abrir(\'' + esc(c.id) + '\')">' +
       '<div class="r-hora"><b>' + esc(c.fecha_hora.slice(11, 16)) + '</b>' + esc(c.fecha_hora.slice(8, 10) + '/' + c.fecha_hora.slice(5, 7)) + '</div>' +
       '<div class="r-int">' + esc(c.interno) + '</div>' +
-      '<div class="r-info">' + info + '</div>' +
+      '<div class="r-info">' + (c.nro ? '<span class="r-nro">' + esc(c.nro) + '</span>' : '') + info + '</div>' +
       '<div class="r-tags">' +
         '<span class="badge' + (c.tipo === 'barrera' ? ' b-gold' : '') + '">' + (c.tipo === 'barrera' ? 'Barrera' : 'Auditoría') + '</span>' +
         '<span class="badge ' + r[1] + '">' + r[0] + (c.no_apto_criterio ? ' · criterio' : '') + (c.cant_no_ok ? ' · ' + c.cant_no_ok + ' NO OK' : '') + '</span>' +
@@ -158,7 +159,7 @@ async function abrir(id) {
     const c = d.control, r = RES[c.resultado] || ['—', ''];
     const LBL = { no_ok: '<span class="badge b-roja">NO OK</span>', na: '<span class="badge">N/A</span>' };
     el.innerHTML =
-      '<div class="d-head"><div class="r-int">' + esc(c.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + ' · ' + esc(fh(c.fecha_hora)) + '</div>' +
+      '<div class="d-head"><div class="r-int">' + esc(c.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + (c.nro ? ' <span style="color:var(--gold)">' + esc(c.nro) + '</span>' : '') + ' · ' + esc(fh(c.fecha_hora)) + '</div>' +
       '<div class="muted" style="font-size:13px">' + esc(c.familia) + ' · ' + esc(c.usuario_nombre) + ' · turno ' + esc(c.turno) + '</div></div>' +
       '<button class="btn-ghost" onclick="cerrar()" style="font-size:16px">✕</button></div>' +
       '<div class="info-grid">' +

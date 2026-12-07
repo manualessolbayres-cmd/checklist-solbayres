@@ -15,7 +15,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <style>
-.wrap { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+#contenido { display: flex; flex-direction: column; gap: 16px; }
+#panel-tab { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
 .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .bar input { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 14px; padding: 7px 10px; outline: none; }
 .bar input[type=date] { color-scheme: dark; }
@@ -33,24 +35,25 @@
 .ac-op:hover, .ac-op.act { background: rgba(232,160,32,.12); }
 .ac-op.vacio { color: var(--muted); cursor: default; }
 /* Cabecera de la unidad */
-.u-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }
+.u-head { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; padding: 20px 24px; }
 .u-num { font-family: var(--cond); font-size: 44px; font-weight: 800; line-height: 1; color: var(--gold); }
 .u-info { flex: 1; min-width: 180px; }
 .u-info .t { font-weight: 600; font-size: 16px; }
-.u-info .s { color: var(--muted); font-size: 13px; margin-top: 2px; }
-.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.u-info .s { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
 .kpi .n { font-family: var(--cond); font-size: 28px; font-weight: 800; line-height: 1; }
-.kpi .l { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
-.kpi .d { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.kpi .l { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+.kpi .d { font-size: 12px; color: var(--muted); margin-top: 4px; }
 /* Pestañas */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 6px; margin-top: 6px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
 .tab { background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 9px 12px; cursor: pointer; white-space: nowrap; }
 .tab.on { color: var(--gold); border-bottom-color: var(--gold); }
 .tab small { font-family: var(--sans, inherit); font-weight: 600; font-size: 12px; margin-left: 4px; opacity: .8; }
 /* Línea de tiempo */
-.dia { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 2px; }
-.ev { display: grid; grid-template-columns: 46px 26px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 4px; }
+.dia { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 0; }
+.dia:first-child { margin-top: 0; }
+.ev { display: grid; grid-template-columns: 46px 26px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 8px; cursor: pointer; font-size: 13px; }
 .ev:hover { border-color: #3b4558; border-left-color: var(--c, #3b4558); }
 .ev .h { font-family: var(--cond); font-weight: 700; color: var(--muted); font-size: 14px; }
 .ev .i { font-size: 16px; line-height: 1.2; text-align: center; }
@@ -59,7 +62,7 @@
 .ev.apto { --c: var(--success); } .ev.con_observaciones { --c: var(--amarilla); } .ev.no_apto { --c: var(--danger); }
 .ev.ot { --c: var(--gold); } .ev.cerrada { --c: #338ced; } .ev.anulada { --c: #6e7681; } .ev.resuelta { --c: var(--success); }
 /* Tarjetas (OT y novedades) */
-.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 70px; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 70px; }
 .card.marca { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,160,32,.35); }
 .c-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .c-id { font-family: var(--cond); font-size: 20px; font-weight: 800; }
@@ -80,7 +83,7 @@ details.log .l { font-size: 12px; color: #c9d1d9; padding: 3px 0 3px 10px; borde
 details.log .l b { color: var(--text); }
 .obs { color: #c9d1d9; font-style: italic; }
 /* Controles */
-.row { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 4px; }
+.row { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 8px; cursor: pointer; font-size: 13px; }
 .row:hover { border-color: #3b4558; border-left-color: var(--c); }
 .row.apto { --c: var(--success); } .row.con_observaciones { --c: var(--amarilla); } .row.no_apto { --c: var(--danger); }
 .r-hora { font-family: var(--cond); font-weight: 700; font-size: 13px; color: var(--muted); line-height: 1.15; }
@@ -105,7 +108,10 @@ details.log .l b { color: var(--text); }
 .inicio { padding: 26px 18px; text-align: center; color: var(--muted); }
 .inicio b { color: var(--text); }
 @media (max-width: 760px) {
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wrap { padding: 14px 14px 40px; gap: 14px; }
+  .u-head { padding: 16px 18px; gap: 16px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 13px 14px; }
   .kpis .kpi:last-child { grid-column: 1 / -1; }
   .u-num { font-size: 36px; }
   .row { grid-template-columns: 58px minmax(0, 1fr); }
@@ -168,6 +174,7 @@ const lnkCk = (id, txt) => '<button type="button" class="lnk" onclick="event.sto
 const lnkOt = (id, txt) => '<button type="button" class="lnk" onclick="event.stopPropagation();irA(\'ots\',\'' + esc(id) + '\')">' + esc(txt || id) + '</button>';
 const lnkNov = (id, txt) => '<button type="button" class="lnk" onclick="event.stopPropagation();irA(\'novs\',\'' + esc(id) + '\')">' + esc(txt) + '</button>';
 const tipoCk = c => c === 'barrera' ? '🚧 Barrera' : '✅ Auditoría';
+const nroCk = x => x.nro || x.checklist_id || x.id;   // AU-000123 / BR-000123 (los viejos sin número muestran el código)
 
 // ── Unidad ──
 function normU(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -282,7 +289,7 @@ function linea() {
     const det = c.novedades.filter(function (x) { return x.accion === 'detectada'; }), rei = c.novedades.filter(function (x) { return x.accion === 'reiterada'; });
     ev.push({ f: c.fecha_hora, cls: c.resultado, i: c.tipo === 'barrera' ? '🚧' : '✅', go: 'abrirControl(\'' + esc(c.id) + '\')',
       t: (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + ' ' + badge(RES[c.resultado]) + (c.cant_no_ok ? ' <span class="badge">' + c.cant_no_ok + ' NO OK</span>' : ''),
-      s: esc(c.usuario_nombre) + ' · ' + esc(c.id) + (det.length ? ' · <b>detectó ' + det.length + '</b>: ' + det.map(function (x) { return esc(x.item); }).join(', ') : '') +
+      s: '<b>' + esc(nroCk(c)) + '</b> · ' + esc(c.usuario_nombre) + (det.length ? ' · <b>detectó ' + det.length + '</b>: ' + det.map(function (x) { return esc(x.item); }).join(', ') : '') +
          (rei.length ? ' · reiteró ' + rei.length + ': ' + rei.map(function (x) { return esc(x.item); }).join(', ') : '') + (c.ediciones ? ' · ✏️ corregido' : ''), o: 1 });
   });
   d.ots.forEach(function (o) {
@@ -314,10 +321,10 @@ function cadena(n) {
   if (!n) return '';
   const o = n.origen;
   return '<div class="cadena">' +
-    (o ? '<div><span class="lbl">Detectada</span>' + lnkCk(o.checklist_id) + ' · ' + fh(o.fecha_hora) + ' · ' + esc(o.usuario_nombre) + ' · ' + tipoCk(o.control) + (o.obs ? ' · <span class="obs">"' + esc(o.obs) + '"</span>' : '') + '</div>'
+    (o ? '<div><span class="lbl">Detectada</span>' + lnkCk(o.checklist_id, nroCk(o)) + ' · ' + fh(o.fecha_hora) + ' · ' + esc(o.usuario_nombre) + ' · ' + tipoCk(o.control) + (o.obs ? ' · <span class="obs">"' + esc(o.obs) + '"</span>' : '') + '</div>'
        : '<div><span class="lbl">Detectada</span><span class="muted">sin control registrado</span></div>') +
     (n.reiteraciones.length ? '<div><span class="lbl">Reiterada ' + n.reiteraciones.length + (n.reiteraciones.length === 1 ? ' vez' : ' veces') + '</span>' +
-      n.reiteraciones.map(function (x) { return lnkCk(x.checklist_id, fh(x.fecha_hora)) + ' <span class="muted">(' + esc(x.usuario_nombre) + ')</span>'; }).join(' · ') + '</div>' : '') +
+      n.reiteraciones.map(function (x) { return lnkCk(x.checklist_id, nroCk(x)) + ' <span class="muted">' + fh(x.fecha_hora) + ' (' + esc(x.usuario_nombre) + ')</span>'; }).join(' · ') + '</div>' : '') +
     (n.reincide_de ? '<div><span class="lbl">Reincidencia de</span>' + (DATA.novedades.some(function (x) { return x.id === n.reincide_de; }) ? lnkNov(n.reincide_de, n.reincide_de) : esc(n.reincide_de) + ' <span class="muted">(fuera del período)</span>') + '</div>' : '') +
   '</div>';
 }
@@ -326,7 +333,7 @@ function listaOts() {
   if (!DATA.ots.length) return '<div class="panel empty">No hay órdenes de trabajo en el período</div>';
   const novPorId = {};
   DATA.novedades.forEach(function (n) { novPorId[n.id] = n; });
-  return '<div style="display:flex;flex-direction:column;gap:10px">' + DATA.ots.map(function (o) {
+  return '<div style="display:flex;flex-direction:column;gap:12px">' + DATA.ots.map(function (o) {
     return '<div class="card" id="c-' + esc(o.id) + '">' +
       '<div class="c-head"><div class="c-id">' + otNum(o.numero) + '</div><div class="c-sub">' + esc(TIPO_OT[o.tipo] || o.tipo) + ' · ' + o.dias + (o.dias === 1 ? ' día' : ' días') + '</div>' +
         '<div class="c-tags">' + badge(EST_OT[o.estado]) + (o.prioridad === 'urgente' ? '<span class="badge b-roja">Urgente</span>' : o.prioridad === 'alta' ? '<span class="badge b-naranja">Prioridad alta</span>' : '') + (o.fuera_servicio ? '<span class="badge">🔧 En taller</span>' : '') + '</div></div>' +
@@ -356,7 +363,7 @@ function listaOts() {
 
 function listaNovs() {
   if (!DATA.novedades.length) return '<div class="panel empty">No hay novedades en el período</div>';
-  return '<div style="display:flex;flex-direction:column;gap:10px">' + DATA.novedades.map(function (n) {
+  return '<div style="display:flex;flex-direction:column;gap:12px">' + DATA.novedades.map(function (n) {
     return '<div class="card" id="c-' + esc(n.id) + '">' +
       '<div class="c-head"><div class="c-id" style="font-size:17px">' + esc(n.item) + '</div><div class="c-sub">' + esc(n.categoria) + ' · ' + esc(n.id) + '</div>' +
         '<div class="c-tags">' + badge(EST_NOV[n.estado]) + (n.estado !== 'resuelta' ? '<span class="badge b-' + esc(n.gravedad) + '"><i class="dot g-' + esc(n.gravedad) + '"></i>' + n.reportes + (n.reportes === 1 ? ' reporte' : ' reportes') + '</span>' : '') +
@@ -369,7 +376,7 @@ function listaNovs() {
       (n.comentario_resolucion ? '<div class="trab">🔧 ' + esc(n.comentario_resolucion) + '</div>' : '') +
       (n.eventos.length ? '<details class="log"><summary>Historial de la novedad (' + n.eventos.length + ')</summary>' + n.eventos.map(function (l) {
         return '<div class="l"><b>' + fh(l.fecha_hora) + '</b> · ' + esc(l.usuario_nombre) + ' · ' + esc(TIPO_LOG[l.tipo] || l.tipo.replace(/_/g, ' ')) +
-          (l.checklist_id ? ' en ' + lnkCk(l.checklist_id) : '') + (l.detalle ? ': ' + esc(l.detalle) : '') + '</div>';
+          (l.checklist_id ? ' en ' + lnkCk(l.checklist_id, nroCk(l)) : '') + (l.detalle ? ': ' + esc(l.detalle) : '') + '</div>';
       }).join('') + '</details>' : '') +
     '</div>';
   }).join('') + '</div>';
@@ -382,7 +389,7 @@ function listaCtrl() {
     const info = c.tipo === 'barrera' ? esc(c.movimiento) + ' · chofer ' + esc(c.chofer) : 'Turno ' + esc(c.turno) + (c.km ? ' · ' + esc(c.km) + ' km' : '');
     return '<div class="row ' + esc(c.resultado) + '" role="button" tabindex="0" onclick="abrirControl(\'' + esc(c.id) + '\')">' +
       '<div class="r-hora"><b>' + esc(c.fecha_hora.slice(11, 16)) + '</b>' + esc(fd(c.fecha_hora)) + '</div>' +
-      '<div class="r-info"><div>' + tipoCk(c.tipo) + ' · ' + esc(c.usuario_nombre) + '</div><div class="muted">' + info + ' · ' + esc(c.id) + '</div></div>' +
+      '<div class="r-info"><div><b>' + esc(nroCk(c)) + '</b> · ' + tipoCk(c.tipo) + ' · ' + esc(c.usuario_nombre) + '</div><div class="muted">' + info + '</div></div>' +
       '<div class="r-tags">' + badge(RES[c.resultado], (c.no_apto_criterio ? ' · criterio' : '') + (c.cant_no_ok ? ' · ' + c.cant_no_ok + ' NO OK' : '')) +
         (det ? '<span class="badge b-gold">Detectó ' + det + '</span>' : '') + (rei ? '<span class="badge">Reiteró ' + rei + '</span>' : '') +
         (c.tipo === 'barrera' && c.cargado === 'SI' ? '<span class="badge b-naranja">Cargado</span>' : '') + (c.ediciones ? '<span class="badge" title="Corregido">✏️ ' + c.ediciones + '</span>' : '') + '</div>' +
@@ -401,8 +408,8 @@ async function abrirControl(id) {
     const LBL = { no_ok: '<span class="badge b-roja">NO OK</span>', na: '<span class="badge">N/A</span>' };
     const novs = d.novedades || [];
     el.innerHTML =
-      '<div class="d-head"><div class="u-num">' + esc(c.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + ' · ' + esc(fh(c.fecha_hora)) + '</div>' +
-      '<div class="muted" style="font-size:13px">' + esc(c.id) + ' · ' + esc(c.usuario_nombre) + ' · turno ' + esc(c.turno) + '</div></div>' +
+      '<div class="d-head"><div class="u-num">' + esc(c.interno) + '</div><div style="flex:1"><div style="font-weight:600">' + (c.tipo === 'barrera' ? 'Chequeo de barrera' : 'Auditoría') + ' <span style="color:var(--gold)">' + esc(nroCk(c)) + '</span> · ' + esc(fh(c.fecha_hora)) + '</div>' +
+      '<div class="muted" style="font-size:13px">' + esc(c.usuario_nombre) + ' · turno ' + esc(c.turno) + '</div></div>' +
       '<button class="btn-ghost" onclick="cerrarModal()" style="font-size:16px">✕</button></div>' +
       '<div class="info-grid">' +
         '<div class="info"><div class="k">Resultado</div><div class="v"><span class="badge ' + r[1] + '">' + r[0] + '</span></div></div>' +
@@ -449,14 +456,14 @@ async function exportar() {
     await cargarXlsx();
     const d = DATA, novPorId = {};
     d.novedades.forEach(function (n) { novPorId[n.id] = n; });
-    const ctrl = d.controles.map(function (c) { return { 'Fecha y hora': c.fecha_hora, 'Control': c.id, 'Tipo': c.tipo === 'barrera' ? 'Barrera' : 'Auditoría', 'Turno': c.turno, 'Hizo': c.usuario_nombre,
+    const ctrl = d.controles.map(function (c) { return { 'Fecha y hora': c.fecha_hora, 'Control': nroCk(c), 'Tipo': c.tipo === 'barrera' ? 'Barrera' : 'Auditoría', 'Turno': c.turno, 'Hizo': c.usuario_nombre,
       'Resultado': (RES[c.resultado] || [c.resultado])[0], 'NO OK': c.cant_no_ok, 'Km': c.km, 'Movimiento': c.movimiento, 'Chofer': c.chofer, 'Cargado': c.cargado,
       'Novedades detectadas': c.novedades.filter(function (x) { return x.accion === 'detectada'; }).map(function (x) { return x.item; }).join(' | '),
       'Novedades reiteradas': c.novedades.filter(function (x) { return x.accion === 'reiterada'; }).map(function (x) { return x.item; }).join(' | '),
       'Correcciones': c.ediciones, 'Observaciones': c.observaciones }; });
     const novs = d.novedades.map(function (n) { return { 'Novedad': n.id, 'Ítem': n.item, 'Categoría': n.categoria, 'Crítico': n.critico ? 'Sí' : 'No', 'Estado': (EST_NOV[n.estado] || [n.estado])[0], 'Reportes': n.reportes,
-      'Detectada (fecha)': n.origen ? n.origen.fecha_hora : '', 'Detectada en control': n.origen ? n.origen.checklist_id : '', 'Detectada por': n.origen ? n.origen.usuario_nombre : '',
-      'Reiterada en controles': n.reiteraciones.map(function (x) { return x.checklist_id + ' (' + x.fecha_hora.slice(0, 16) + ')'; }).join(' | '),
+      'Detectada (fecha)': n.origen ? n.origen.fecha_hora : '', 'Detectada en control': n.origen ? nroCk(n.origen) : '', 'Detectada por': n.origen ? n.origen.usuario_nombre : '',
+      'Reiterada en controles': n.reiteraciones.map(function (x) { return nroCk(x) + ' (' + x.fecha_hora.slice(0, 16) + ')'; }).join(' | '),
       'Reincidencia de': n.reincide_de, 'OT': n.ot_id, 'Estado OT': n.ot_id ? (EST_OT[n.ot_estado] || [n.ot_estado])[0] : '',
       'Resuelta': n.fecha_resolucion, 'Resuelta por': n.resuelto_por, 'Qué se hizo': n.comentario_resolucion, 'Última observación': n.ultima_obs }; });
     const ots = d.ots.map(function (o) { return { 'OT': otNum(o.numero), 'Tipo': TIPO_OT[o.tipo] || o.tipo, 'Estado': (EST_OT[o.estado] || [o.estado])[0], 'Prioridad': o.prioridad, 'Creada': o.fecha_alta, 'Creada por': o.creado_por,
@@ -466,7 +473,7 @@ async function exportar() {
     d.ots.forEach(function (o) { o.tareas.forEach(function (t, k) {
       const n = t.nov_id ? novPorId[t.nov_id] : null;
       tareas.push({ 'OT': otNum(o.numero), 'Estado OT': (EST_OT[o.estado] || [o.estado])[0], 'N°': k + 1, 'Tarea': t.item, 'Origen': t.nov_id ? 'Novedad' : 'Agregada a mano', 'Novedad': t.nov_id,
-        'Detectada en control': n && n.origen ? n.origen.checklist_id : '', 'Detectada (fecha)': n && n.origen ? n.origen.fecha_hora : '', 'Detectada por': n && n.origen ? n.origen.usuario_nombre : '',
+        'Detectada en control': n && n.origen ? nroCk(n.origen) : '', 'Detectada (fecha)': n && n.origen ? n.origen.fecha_hora : '', 'Detectada por': n && n.origen ? n.origen.usuario_nombre : '',
         'Reiteraciones': n ? n.reiteraciones.length : '', 'Trabajo realizado': t.trabajo, 'Taller': o.estado === 'cerrada' ? (o.taller === 'externo' ? 'Externo: ' + o.proveedor : 'Propio') : '', 'Cierre OT': o.fecha_cierre });
     }); });
     const wb = XLSX.utils.book_new();
