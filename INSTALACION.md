@@ -1,6 +1,14 @@
 # Checklist Solbayres — instalación y actualización
 
-## ⚡ Actualizar a la versión 10 (carga más rápida + Excel y estadísticas de OT)
+## ⚡ Actualizar a la versión 11 (observación general como novedad)
+
+1. En Apps Script reemplazá `Code.gs` por el nuevo y publicá como *Nueva versión*.
+2. **Corré `setup`**: convierte en novedades las observaciones generales que hoy están fijas en la pantalla de flota (una sola vez).
+3. Subí al repo el contenido del zip.
+
+Qué cambia: lo que se escribe en *Observaciones generales* de un control (auditoría o chequeo de barrera) abre la novedad **Observación general** de la unidad, o le suma un reporte si ya estaba abierta. Se puede pasar a una OT o cerrar con OK como cualquier otra. Textos como "sin novedad", "ok" o "-" no abren nada. El resultado del control (apta / con observaciones / no apta) no cambia por la observación.
+
+## Actualizar a la versión 10 (carga más rápida + Excel y estadísticas de OT)
 
 1. En Apps Script reemplazá `Code.gs` por el nuevo y publicá: *Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión → Implementar*. No hace falta correr `setup`.
 2. Subí al repo el contenido del zip (sin la carpeta `backend`).

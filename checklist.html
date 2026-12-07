@@ -197,7 +197,8 @@ body.ac-abierta .progress { position: static; }
       </div>
       <div class="field">
         <label for="obs-gral">Observaciones generales (opcional)</label>
-        <textarea id="obs-gral" rows="3" maxlength="500" placeholder="Algo más que quieras dejar registrado"></textarea>
+        <textarea id="obs-gral" rows="3" maxlength="500" placeholder="Algo más que haya que revisar en la unidad"></textarea>
+        <div class="hint-ch">Si escribís algo, se carga como la novedad <b>Observación general</b> de la unidad: se puede pasar a una OT y cerrar. "Sin novedad" u "OK" no abren nada.</div>
       </div>
       <button type="button" class="btn btn-primary btn-save" id="btn-save" onclick="guardar()">Guardar</button>
     </div>
@@ -264,7 +265,7 @@ async function abrirCorreccion() {
   document.querySelector('.topbar .nav-back').textContent = '←';
   S = { interno: c.interno, usuario: session.id, turno: c.turno, km: c.km || '', horometro: c.horometro || '', obs: c.observaciones || '',
         movimiento: c.movimiento || '', chofer: c.chofer || '', cargado: c.cargado || '', cargado_obs: c.cargado_obs || '', resp: {} };
-  Object.keys(d.detalle).forEach(function (id) { if (id !== 'NOAPTO') S.resp[id] = { estado: d.detalle[id].estado, obs: d.detalle[id].obs || '' }; });
+  Object.keys(d.detalle).forEach(function (id) { if (id !== 'NOAPTO' && id !== 'OBSGRAL') S.resp[id] = { estado: d.detalle[id].estado, obs: d.detalle[id].obs || '' }; });
   S.noApto = !!c.no_apto_motivo; S.noAptoMotivo = c.no_apto_motivo || '';
   turnoSel = c.turno;
   document.getElementById('cargando').classList.add('hidden');

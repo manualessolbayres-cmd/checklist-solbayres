@@ -328,7 +328,7 @@ document.getElementById('ro-note').innerHTML = !session
   ? '🔒 Solo lectura. <a href="login.html">Ingresá con tu usuario</a> para cerrar novedades.'
   : (puedeCerrar ? '' : '🔒 Tu rol puede ver las novedades pero no cerrarlas.');
 
-const VERSION_REQUERIDA = 10;
+const VERSION_REQUERIDA = 11;
 let obsCache = {};   // id novedad -> { obs, reporto } (solo si el backend es viejo)
 
 // La última flota se guarda en el equipo: al abrir la pantalla se muestra al instante y se actualiza en segundo plano.
@@ -594,7 +594,7 @@ function renderLista(lista) {
   if (!lista.length) { el.innerHTML = '<div class="empty">No hay unidades con este filtro</div>'; return; }
   el.innerHTML = lista.map(function (u) {
     const c = ctrlTxt(u);
-    const tieneDetalle = u.novedades.length || u.ult_obs;
+    const tieneDetalle = u.novedades.length;
     const abierto = (abiertos[u.interno] || (TERMS && abiertos[u.interno] !== false)) && tieneDetalle;   // con filtro de novedad se despliegan solas
     return '<div class="u-row ' + u.gravedad + (u.controlada_hoy || u.en_taller ? '' : ' sin-control') + (abierto ? ' open' : '') + '" id="u-' + esc(u.interno) + '">' +
       '<div class="u-head' + (tieneDetalle ? ' click' : '') + '"' + (tieneDetalle ? ' onclick="toggleUnidad(\'' + esc(u.interno) + '\')"' : '') + '>' +
@@ -608,7 +608,6 @@ function renderLista(lista) {
         '</span></div>' +
       (tieneDetalle ? '<div class="u-body">' +
         novsVisibles(u).map(function (n) { return novRow(u, n); }).join('') + notaOcultas(u) +
-        (u.ult_obs ? '<div class="u-gral">📝 Obs. general del último control: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
       '</div>' : '') +
     '</div>';
   }).join('');
@@ -722,7 +721,6 @@ function abrirDetalle(interno) {
         '<div class="info"><div class="k">Controló</div><div class="v">' + esc(u.ult_usuario || '—') + '</div></div>' +
         '<div class="info"><div class="k">Hoy</div><div class="v" style="color:' + (u.controlada_hoy ? 'var(--success)' : '#8b98ab') + '">' + (u.controlada_hoy ? '✓ Controlada' : 'Sin control') + '</div></div>' +
       '</div>' +
-      (u.ult_obs ? '<div class="u-gral" style="padding:0;border:none">📝 Obs. general: <b>"' + esc(u.ult_obs) + '"</b></div>' : '') +
       u.ots.map(function (o) {
         return '<div class="drawer-ot"><div>🔧 <b>' + esc(o.id) + '</b> · ' + esc(OT_EST[o.estado] || '') + (o.fuera_servicio ? ' · <b style="color:#79c0ff">en taller</b>' : '') +
           '<div class="muted" style="font-size:12px">' + esc(o.mecanicos_nombres) + '</div></div>' +
