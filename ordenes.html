@@ -518,8 +518,8 @@ function seleccion(cls) { return Array.from(document.querySelectorAll('.' + cls 
 function lineas(id) { return document.getElementById(id).value.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x.length >= 3; }); }
 
 // Nueva OT (desde la novedad: ?nueva=1&interno=3001&nov=NV-...)
-function nuevaOT(interno, novSel) {
-  form = { tipo: 'nueva', reqId: nuevoReqId(), novSel: novSel || [] };
+function nuevaOT(interno, novSel, tipoIni) {
+  form = { tipo: 'nueva', reqId: nuevoReqId(), novSel: novSel || [], tipoIni: TIPO_LBL[tipoIni] ? tipoIni : '' };
   mostrarModal('<h3>Nueva orden de trabajo</h3>' +
     '<div class="dos"><div class="field"><label>Unidad</label><input id="e-int" list="l-uni" inputmode="numeric" placeholder="Interno" value="' + esc(interno || '') + '" autocomplete="off">' +
       '<datalist id="l-uni">' + PER.unidades.map(function (u) { return '<option value="' + esc(u.interno) + '">' + esc(u.familia + (u.dominio ? ' · ' + u.dominio : '')) + '</option>'; }).join('') + '</datalist>' +
@@ -536,6 +536,7 @@ function nuevaOT(interno, novSel) {
     errHtml() +
     '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button type="button" class="btn btn-primary" id="e-btn" onclick="crear()">Crear OT</button></div>');
   activarBuscaPersonal();
+  if (form.tipoIni) document.getElementById('e-tipo').value = form.tipoIni;
   const inp = document.getElementById('e-int');
   let tm;
   inp.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(cargarNovedadesUnidad, 350); });
@@ -553,7 +554,9 @@ async function cargarNovedadesUnidad() {
     if (document.getElementById('e-int').value.trim() !== interno) return;
     box.innerHTML = novedadesHtml(l, form.novSel, '');
     const sinOT = l.filter(function (n) { return !n.ot_id; });
-    if (form.novSel.length && sinOT.some(function (n) { return form.novSel.indexOf(n.id) > -1; })) document.getElementById('e-tipo').value = 'correctivo';
+    const elegidas = sinOT.filter(function (n) { return form.novSel.indexOf(n.id) > -1; });
+    if (elegidas.some(function (n) { return String(n.item_id).indexOf('SVC-') === 0; })) document.getElementById('e-tipo').value = 'service';
+    else if (elegidas.length && !form.tipoIni) document.getElementById('e-tipo').value = 'correctivo';
   } catch (e) { box.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
 }
 async function crear() {
@@ -625,6 +628,7 @@ function cerrarOT() {
         (t.obs ? '<div class="t-obs">"' + esc(t.obs) + '"</div>' : '') +
         '<textarea class="e-trab" data-t="' + esc(t.id) + '" rows="2" maxlength="500" placeholder="Trabajo realizado (obligatorio)"></textarea></div>';
     }).join('') + '</div>' +
+    (D.service ? serviceCierreHtml(D.service) : '') +
     '<div class="dos"><div class="field"><label>Km (opcional)</label><input id="e-km" inputmode="numeric" value="' + esc(o.km || '') + '"></div>' +
       '<div class="field"><label>Observaciones del cierre (opcional)</label><input id="e-obs" maxlength="500"></div></div>' +
     (novs ? '<div class="hint">Al cerrar, ' + (novs === 1 ? 'la novedad de esta orden se resuelve sola' : 'las ' + novs + ' novedades de esta orden se resuelven solas') + ' con el trabajo realizado, y la unidad sale de "En taller".</div>' : '<div class="hint">Al cerrar, la unidad sale de "En taller".</div>') +
@@ -647,12 +651,34 @@ async function confirmarCierre() {
   const trabajos = {}; let falta = null;
   document.querySelectorAll('.e-trab').forEach(function (x) { const v = x.value.trim(); trabajos[x.dataset.t] = v; if (v.length < 3) { x.classList.add('falta'); falta = falta || x; } });
   if (falta) { falta.focus(); return mostrarError('Escribí qué se hizo en cada tarea'); }
+  let service;
+  if (D.service) {
+    service = { tipo: document.getElementById('e-svc').value, fecha: document.getElementById('e-svc-fecha').value, horas: document.getElementById('e-svc-horas').value.trim(),
+                turno: document.getElementById('e-svc-turno').value, observaciones: document.getElementById('e-svc-obs').value.trim() };
+    const fl = !service.tipo ? 'e-svc' : !service.fecha ? 'e-svc-fecha' : !service.horas ? 'e-svc-horas' : !service.turno ? 'e-svc-turno' : '';
+    if (fl) { const x = document.getElementById(fl); x.classList.add('falta'); x.focus(); return mostrarError('Completá los datos del service: qué se hizo, fecha, odómetro y turno'); }
+  }
   btn.disabled = true; btn.textContent = 'Cerrando…';
   try {
-    const r = await api('otCerrar', { id: o.id, datos: JSON.stringify({ taller: form.taller, proveedor: prov, trabajos: trabajos, km: document.getElementById('e-km').value.trim(), obs_cierre: document.getElementById('e-obs').value.trim() }) });
-    toast(o.id + ' cerrada' + (r.novedades_resueltas ? ' · ' + r.novedades_resueltas + (r.novedades_resueltas === 1 ? ' novedad resuelta' : ' novedades resueltas') : ''), 'ok');
+    const r = await api('otCerrar', { id: o.id, datos: JSON.stringify({ taller: form.taller, proveedor: prov, trabajos: trabajos, km: document.getElementById('e-km').value.trim(), obs_cierre: document.getElementById('e-obs').value.trim(), service: service }) });
+    toast(o.id + ' cerrada' + (r.service ? ' · ' + r.service.nombre + ' cargado' : '') + (r.novedades_resueltas ? ' · ' + r.novedades_resueltas + (r.novedades_resueltas === 1 ? ' novedad resuelta' : ' novedades resueltas') : ''), 'ok');
     cargar(); await abrir(o.id);
   } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = '✓ Cerrar OT'; }
+}
+
+// Datos del service al cerrar (OT de tipo service o con la novedad de service)
+function serviceCierreHtml(s) {
+  const hsf = n => n === null || n === undefined ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  const d = new Date(), hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dmy = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : '';
+  return '<div class="sec">🛢️ Datos del service</div>' +
+    '<div class="hint">Último: ' + (s.ultimo ? esc(s.nombres[s.ultimo]) + ' · ' + dmy(s.svc_fecha) + ' · ' + hsf(s.svc_horas) + ' hs' : 'sin cargar') +
+      ' — Horas en la última lectura: ' + hsf(s.horas) + (s.horas_fecha ? ' (' + dmy(s.horas_fecha) + ')' : '') + '. Las horas que cargues quedan como base para el próximo service.</div>' +
+    '<div class="dos"><div class="field"><label>Service realizado</label><select id="e-svc">' + Object.keys(s.nombres).map(function (k) { return '<option value="' + k + '"' + (k === s.sugerido ? ' selected' : '') + '>' + esc(s.nombres[k]) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label>Fecha realizado</label><input type="date" id="e-svc-fecha" value="' + hoy + '" max="' + hoy + '"></div></div>' +
+    '<div class="dos"><div class="field"><label>Odómetro actual (horas de motor)</label><input id="e-svc-horas" inputmode="decimal" placeholder="Ej.: ' + (s.horas ? Math.round(s.horas) : '1460') + '"></div>' +
+      '<div class="field"><label>Turno</label><select id="e-svc-turno"><option value="">Elegí el turno</option>' + s.turnos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="field"><label>Observaciones del service (opcional)</label><input id="e-svc-obs" maxlength="500"></div>';
 }
 
 // Anular
@@ -694,7 +720,7 @@ if (session) {
   renderUserBadge(session, 'user-badge');
   cargar().then(function () {
     if (!PER) return;
-    if (params.get('nueva') === '1') nuevaOT(params.get('interno') || '', (params.get('nov') || '').split(',').filter(Boolean));
+    if (params.get('nueva') === '1') nuevaOT(params.get('interno') || '', (params.get('nov') || '').split(',').filter(Boolean), params.get('tipo') || '');
     else if (params.get('id')) abrir(params.get('id'));
   });
 }

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Services — SIM Solbayres</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.wrap { max-width: 1200px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.kpi { background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 12px; padding: 14px 16px; cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.kpi:hover { border-color: #3b4558; border-left-color: var(--c, #3b4558); }
+.kpi.on { box-shadow: 0 0 0 2px rgba(232,160,32,.45); }
+.kpi .n { font-family: var(--cond); font-size: 30px; font-weight: 800; line-height: 1; }
+.kpi .l { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+.kpi.toca { --c: var(--amarilla); } .kpi.vencido { --c: var(--naranja); } .kpi.completo { --c: var(--danger); } .kpi.enot { --c: #338ced; } .kpi.al_dia { --c: var(--success); } .kpi.sin { --c: #6e7681; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bar input[type=search] { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 15px; padding: 8px 12px; outline: none; flex: 0 1 260px; min-width: 180px; }
+.bar input:focus { border-color: var(--gold); }
+.bar .esp { flex: 1; }
+.bar .btn { padding: 8px 13px; font-size: 13px; }
+.carga-info { color: var(--muted); font-size: 13px; }
+.carga-info b { color: var(--text); }
+.reglas { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.reglas b { color: #c9d1d9; }
+/* Lista */
+.lista { display: flex; flex-direction: column; gap: 8px; }
+.u { display: grid; grid-template-columns: 70px minmax(150px, 1.1fr) minmax(170px, 1.2fr) minmax(150px, 1fr) minmax(170px, auto); gap: 14px; align-items: center;
+     padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 10px; cursor: pointer; }
+.u:hover { border-color: #3b4558; border-left-color: var(--c, #3b4558); }
+.u.toca { --c: var(--amarilla); } .u.vencido { --c: var(--naranja); } .u.completo, .u.muy_vencido { --c: var(--danger); } .u.al_dia { --c: var(--success); }
+.u-num { font-family: var(--cond); font-size: 26px; font-weight: 800; line-height: 1; color: var(--gold); }
+.u .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.u .v { font-size: 14px; font-weight: 600; }
+.u .s { font-size: 12px; color: var(--muted); }
+.u .acc { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.prog { height: 6px; border-radius: 3px; background: var(--bg3); overflow: hidden; margin-top: 5px; }
+.prog i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--success)); }
+.btn-ot { display: inline-block; padding: 6px 11px; border-radius: 7px; border: 1px solid rgba(121,192,255,.5); color: #79c0ff; font-family: var(--cond); font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.btn-ot:hover { background: rgba(121,192,255,.1); }
+.vacio { padding: 28px 18px; text-align: center; color: var(--muted); }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--gold); }
+a.lnk, button.lnk { color: var(--gold); text-decoration: none; background: none; border: none; padding: 0; font: inherit; cursor: pointer; font-weight: 600; }
+a.lnk:hover, button.lnk:hover { text-decoration: underline; }
+/* Modales */
+.modal.grande { max-width: 760px; max-height: 92dvh; overflow-y: auto; gap: 14px; }
+.sec { font-family: var(--cond); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.resumen-carga { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.rc { background: var(--bg3); border-radius: 9px; padding: 9px 12px; }
+.rc .n { font-family: var(--cond); font-size: 24px; font-weight: 800; line-height: 1; }
+.rc .l { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.lst { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; font-size: 13px; }
+.lst div { padding: 7px 12px; border-bottom: 1px solid rgba(42,49,64,.6); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.lst div:last-child { border-bottom: none; }
+.lst b { font-family: var(--cond); font-size: 15px; }
+.aviso { border-left: 3px solid var(--naranja); background: rgba(240,136,62,.07); padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+.drop { border: 2px dashed var(--border); border-radius: 12px; padding: 26px 16px; text-align: center; color: var(--muted); cursor: pointer; }
+.drop:hover, .drop.sobre { border-color: var(--gold); color: var(--text); }
+.drop b { color: var(--text); }
+.tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tb th { text-align: left; font-family: var(--cond); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg2); }
+.tb td { padding: 5px 6px; border-bottom: 1px solid rgba(42,49,64,.6); vertical-align: middle; }
+.tb td b { font-family: var(--cond); font-size: 16px; }
+.tb select, .tb input { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; padding: 5px 7px; width: 100%; color-scheme: dark; }
+.tb input.num { max-width: 110px; }
+.tb tr.lleno td { background: rgba(63,185,80,.05); }
+.tabla-wrap { max-height: 52dvh; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.info { background: var(--bg3); border-radius: 9px; padding: 9px 12px; }
+.info .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.info .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+/* Planilla para imprimir */
+#impresion { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff !important; color: #000 !important; }
+  body > *:not(#impresion) { display: none !important; }
+  #impresion { display: block; font-family: Arial, sans-serif; color: #000; }
+  #impresion h1 { font-size: 16px; margin: 0 0 2px; }
+  #impresion .sub { font-size: 11px; color: #444; margin-bottom: 8px; }
+  #impresion table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  #impresion th { background: #e6e6e6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border: 1px solid #555; padding: 5px 4px; text-align: left; font-size: 10px; text-transform: uppercase; }
+  #impresion th.mano { background: #fff7e0 !important; }
+  #impresion td { border: 1px solid #555; padding: 0 4px; height: 30px; vertical-align: middle; }
+  #impresion td.int { font-size: 15px; font-weight: bold; }
+  #impresion td small { color: #555; font-size: 9px; display: block; }
+  #impresion tr { page-break-inside: avoid; }
+  #impresion .pie { font-size: 10px; color: #444; margin-top: 8px; }
+}
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .u { grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr); }
+  .u .c-lect { display: none; }
+  .u .acc { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; align-items: center; flex-wrap: wrap; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 14px 12px 40px; gap: 14px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .u { grid-template-columns: 54px minmax(0, 1fr); }
+  .u .c-svc { grid-column: 2; }
+  .bar input[type=search] { flex: 1 1 100%; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="nav-back" href="index.html" title="Inicio">🏠</a>
+  <div class="topbar-title">Ser<span>vices</span></div>
+  <div id="user-badge"></div>
+</div>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <input type="search" id="buscar" placeholder="Buscar interno, dominio o familia" autocomplete="off">
+    <div class="chips" id="filtros">
+      <button class="chip on" data-f="pend">Pendientes</button>
+      <button class="chip" data-f="todas">Todas</button>
+      <button class="chip" data-f="sin">Sin datos</button>
+    </div>
+    <div class="esp"></div>
+    <button class="btn btn-sec" id="btn-subir" onclick="abrirSubir()" style="display:none">⬆ Subir horas (planilla GPS)</button>
+    <button class="btn btn-sec" id="btn-base" onclick="abrirBase()" style="display:none">✎ Cargar último service</button>
+    <button class="btn btn-primary" onclick="imprimir()">🖨 Imprimir pendientes</button>
+  </div>
+  <div class="carga-info" id="carga-info"></div>
+  <div class="lista" id="lista"><div class="loading"><div class="spinner"></div>Cargando services…</div></div>
+  <div class="reglas" id="reglas"></div>
+</div>
+
+<div class="modal-bg" id="modal" onclick="if (event.target === this) cerrarModal()">
+  <div class="modal grande" id="m"></div>
+</div>
+<div id="impresion"></div>
+
+<script src="common.js"></script>
+<script>
+const session = requireAuth(ROLES_OT, 'Services');
+const EST = {
+  toca: ['Toca', 'b-amarilla'], vencido: ['Vencido', 'b-naranja'], completo: ['C + Caja', 'b-roja'], muy_vencido: ['C + Caja · muy vencido', 'b-roja'],
+  al_dia: ['Al día', 'b-verde'], sin_base: ['Falta el último service', ''], sin_lectura: ['Sin lectura de horas', '']
+};
+const PEND = ['toca', 'vencido', 'completo', 'muy_vencido'];
+const OT_EST = { abierta: 'Abierta', en_curso: 'En curso', esperando_repuesto: 'Esperando repuesto' };
+let D = null, FILTRO = 'pend', SUBIDA = null;
+
+const fd = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + '/' + f.slice(0, 4) : '—';
+const fh = f => f ? f.slice(8, 10) + '/' + f.slice(5, 7) + ' ' + f.slice(11, 16) : '—';
+const hs = n => n === null || n === undefined || n === '' ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+const hoyIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const badge = (par, extra) => par ? '<span class="badge ' + par[1] + '">' + esc(par[0]) + (extra || '') + '</span>' : '';
+function mostrarModal(html) { document.getElementById('m').innerHTML = html; document.getElementById('modal').classList.add('show'); }
+function cerrarModal() { document.getElementById('modal').classList.remove('show'); SUBIDA = null; }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarModal(); });
+function errHtml() { return '<div class="error-msg" id="e-err"></div>'; }
+function mostrarError(msg) { const e = document.getElementById('e-err'); if (!e) return toast(msg, 'err'); e.textContent = msg; e.classList.add('show'); e.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+function linkOT(f) {
+  return 'ordenes.html?nueva=1&tipo=service&interno=' + encodeURIComponent(f.interno) + (f.novedad && !f.novedad.ot_id ? '&nov=' + encodeURIComponent(f.novedad.id) : '');
+}
+
+async function cargar() {
+  try {
+    D = await api('services', {}, { retry: true });
+    document.getElementById('btn-subir').style.display = D.puede_cargar ? '' : 'none';
+    document.getElementById('btn-base').style.display = D.puede_cargar ? '' : 'none';
+    const u = D.umbrales;
+    document.getElementById('reglas').innerHTML = 'Ciclo <b>A → B → C → C + Caja</b> y vuelve al A, cada 300 hs de motor. Desde las <b>' + u.aviso + ' hs</b> del último service se abre la novedad (amarilla); pasadas las <b>' + u.vencido +
+      ' hs</b> queda vencido (naranja); desde las <b>' + u.completo + ' hs</b> corresponde el <b>C + Caja</b> aunque tocara otro (roja). Las horas salen de la planilla semanal del GPS y del odómetro que se carga al cerrar la OT del service.';
+    document.getElementById('carga-info').innerHTML = D.ultima_carga ? 'Última planilla de horas: <b>' + esc(fh(D.ultima_carga.fecha)) + '</b> · ' + esc(D.ultima_carga.usuario) : 'Todavía no se subió ninguna planilla de horas.';
+    pintar();
+  } catch (e) { document.getElementById('lista').innerHTML = '<div class="panel vacio">' + esc(e.message) + '</div>'; }
+}
+
+function cuenta(fn) { return D.filas.filter(fn).length; }
+function pintar() {
+  const k = [
+    ['toca', cuenta(f => f.estado === 'toca'), 'Toca el service', 'toca'],
+    ['vencido', cuenta(f => f.estado === 'vencido'), 'Vencidos (+325 hs)', 'vencido'],
+    ['completo', cuenta(f => f.estado === 'completo' || f.estado === 'muy_vencido'), 'C + Caja (+450 hs)', 'completo'],
+    ['enot', cuenta(f => f.novedad && f.novedad.ot_id), 'Con OT abierta', 'enot'],
+    ['al_dia', cuenta(f => f.estado === 'al_dia'), 'Al día', 'al_dia'],
+    ['sin', cuenta(f => f.estado === 'sin_base' || f.estado === 'sin_lectura'), 'Sin datos', 'sin']];
+  document.getElementById('kpis').innerHTML = k.map(function (x) {
+    return '<button type="button" class="kpi ' + x[3] + (FILTRO === x[0] ? ' on' : '') + '" onclick="filtrar(\'' + x[0] + '\')"><div class="n">' + x[1] + '</div><div class="l">' + x[2] + '</div></button>';
+  }).join('');
+  document.querySelectorAll('#filtros .chip').forEach(function (c) { c.classList.toggle('on', c.dataset.f === FILTRO); });
+  const q = document.getElementById('buscar').value.trim().toLowerCase();
+  let l = D.filas.filter(filtroFn(FILTRO));
+  if (q) l = l.filter(function (f) { return [f.interno, f.dominio, f.familia, f.modelo].join(' ').toLowerCase().indexOf(q) > -1; });
+  if (FILTRO === 'pend' || FILTRO === 'todas') l = l.slice().sort(ordenPend);
+  document.getElementById('lista').innerHTML = l.length ? l.map(filaHtml).join('') :
+    '<div class="panel vacio">' + (FILTRO === 'pend' ? 'No hay services pendientes' + (q ? ' con esa búsqueda' : '') + ' 👌' : 'No hay unidades para mostrar') + '</div>';
+}
+const NIV = { muy_vencido: 0, completo: 1, vencido: 2, toca: 3, al_dia: 4, sin_lectura: 5, sin_base: 6 };
+function ordenPend(a, b) { return (NIV[a.estado] - NIV[b.estado]) || ((b.desde || 0) - (a.desde || 0)) || a.interno.localeCompare(b.interno, 'es', { numeric: true }); }
+function filtroFn(f) {
+  if (f === 'pend') return x => PEND.indexOf(x.estado) > -1;
+  if (f === 'sin') return x => x.estado === 'sin_base' || x.estado === 'sin_lectura';
+  if (f === 'enot') return x => x.novedad && x.novedad.ot_id;
+  if (f === 'completo') return x => x.estado === 'completo' || x.estado === 'muy_vencido';
+  if (f === 'todas') return () => true;
+  return x => x.estado === f;
+}
+function filtrar(f) { FILTRO = FILTRO === f && f !== 'pend' ? 'pend' : f; pintar(); }
+document.getElementById('filtros').addEventListener('click', function (e) { const b = e.target.closest('.chip'); if (b) { FILTRO = b.dataset.f; pintar(); } });
+document.getElementById('buscar').addEventListener('input', function () { if (D) pintar(); });
+
+function filaHtml(f) {
+  const ult = f.ultimo ? esc(f.ultimo_nombre) : '<span class="muted">Sin cargar</span>';
+  const pct = f.desde === null ? 0 : Math.max(0, Math.min(100, f.desde / 300 * 100));
+  let svc;
+  if (f.toca) svc = '<div class="v">' + esc(f.toca_nombre) + '</div><div class="s">' + hs(f.desde) + ' hs desde el último</div>';
+  else if (f.estado === 'al_dia') svc = '<div class="v">' + esc(f.proximo_nombre) + '</div><div class="s">faltan ' + hs(f.faltan) + ' hs para el aviso · lleva ' + hs(f.desde) + '</div>';
+  else svc = '<div class="v muted">—</div><div class="s">' + (f.estado === 'sin_base' ? 'Cargá el último service' : 'Esperando la planilla de horas') + '</div>';
+  let acc = badge(EST[f.estado]);
+  if (f.novedad && f.novedad.ot_id) acc += '<a class="btn-ot" href="ordenes.html?id=' + encodeURIComponent(f.novedad.ot_id) + '" onclick="event.stopPropagation()">🔧 ' + esc(f.novedad.ot_id) + ' · ' + esc(OT_EST[f.novedad.ot_estado] || f.novedad.ot_estado) + '</a>';
+  else if (f.toca) acc += '<a class="btn-ot" href="' + linkOT(f) + '" onclick="event.stopPropagation()">🔧 Crear OT</a>';
+  return '<div class="u ' + esc(f.estado) + '" onclick="detalle(\'' + esc(f.interno) + '\')">' +
+    '<div class="u-num">' + esc(f.interno) + '</div>' +
+    '<div><div class="v">' + esc(f.familia || '') + '</div><div class="s">' + esc([f.dominio, f.modelo].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<div class="c-svc"><div class="k">Service a realizar</div>' + svc + (f.desde !== null ? '<div class="prog"><i style="width:' + pct.toFixed(0) + '%"></i></div>' : '') + '</div>' +
+    '<div class="c-lect"><div class="k">Último service</div><div class="v">' + ult + '</div><div class="s">' + (f.ultimo ? fd(f.svc_fecha) + ' · ' + hs(f.svc_horas) + ' hs' : '') + '</div>' +
+      '<div class="s">Horas hoy: <b>' + hs(f.horas) + '</b>' + (f.horas_fecha ? ' (' + fh(f.horas_fecha) + ')' : '') + '</div></div>' +
+    '<div class="acc">' + acc + '</div></div>';
+}
+
+// ── Detalle de una unidad ──
+async function detalle(interno) {
+  mostrarModal('<div class="loading"><div class="spinner"></div>Cargando ' + esc(interno) + '…</div>');
+  try {
+    const d = await api('services', { interno: interno }, { retry: true });
+    const f = d.unidad;
+    const svcs = d.services.map(function (s) {
+      return '<div><b>' + esc(d.nombres[s.tipo] || s.tipo) + '</b><span>' + fd(s.fecha) + ' · ' + hs(s.horas) + ' hs' + (s.turno ? ' · ' + esc(s.turno) : '') + '</span>' +
+        '<span class="muted">' + (s.ot_id ? '<a class="lnk" href="ordenes.html?id=' + encodeURIComponent(s.ot_id) + '">' + esc(s.ot_id) + '</a>' : 'Cargado a mano') + ' · ' + esc(s.usuario_nombre) + '</span>' +
+        (s.observaciones ? '<span class="muted" style="font-style:italic">"' + esc(s.observaciones) + '"</span>' : '') + '</div>';
+    }).join('');
+    const lect = d.lecturas.slice(0, 20).map(function (h, i, a) {
+      const prev = a[i + 1];
+      return '<div><b>' + hs(h.horas) + ' hs</b><span>' + fh(h.fecha_hora) + '</span><span class="muted">' + (h.origen === 'planilla' ? 'Planilla GPS' : 'Service ' + esc(h.referencia)) +
+        (prev ? ' · +' + hs(Number(h.horas) - Number(prev.horas)) + ' hs' : '') + '</span></div>';
+    }).join('');
+    mostrarModal('<h3>Unidad ' + esc(f.interno) + ' · ' + esc(f.familia || '') + '</h3>' +
+      '<div class="info-grid">' +
+        '<div class="info"><div class="k">Estado</div><div class="v">' + badge(EST[f.estado]) + '</div></div>' +
+        '<div class="info"><div class="k">Service a realizar</div><div class="v">' + esc(f.toca_nombre || f.proximo_nombre || '—') + '</div></div>' +
+        '<div class="info"><div class="k">Horas desde el último</div><div class="v">' + hs(f.desde) + '</div></div>' +
+        '<div class="info"><div class="k">Horas hoy</div><div class="v">' + hs(f.horas) + '</div></div>' +
+        '<div class="info"><div class="k">Último service</div><div class="v">' + esc(f.ultimo_nombre || '—') + '</div></div>' +
+        '<div class="info"><div class="k">Fecha · odómetro</div><div class="v">' + (f.ultimo ? fd(f.svc_fecha) + ' · ' + hs(f.svc_horas) + ' hs' : '—') + '</div></div>' +
+      '</div>' +
+      (f.novedad ? '<div class="aviso">Novedad abierta: <b>' + esc(f.novedad.item) + '</b>' + (f.novedad.ot_id ? ' · en la <a class="lnk" href="ordenes.html?id=' + encodeURIComponent(f.novedad.ot_id) + '">' + esc(f.novedad.ot_id) + '</a>' : '') + '</div>' : '') +
+      '<div class="sec">Services hechos</div>' + (svcs ? '<div class="lst">' + svcs + '</div>' : '<div class="muted" style="font-size:13px">Todavía no hay services cargados.</div>') +
+      '<div class="sec">Lecturas de horas</div>' + (lect ? '<div class="lst">' + lect + '</div>' : '<div class="muted" style="font-size:13px">Sin lecturas.</div>') +
+      '<div class="modal-actions">' +
+        (D && D.puede_cargar ? '<button type="button" class="btn btn-sec" onclick="abrirBase(\'' + esc(f.interno) + '\')">✎ Corregir último service</button>' : '') +
+        (f.novedad && f.novedad.ot_id ? '' : '<a class="btn btn-sec" style="text-align:center;text-decoration:none;color:#79c0ff" href="' + linkOT(f) + '">🔧 Crear OT de service</a>') +
+        '<button type="button" class="btn btn-primary" onclick="cerrarModal()">Listo</button></div>');
+  } catch (e) { mostrarModal('<div class="error-msg show">' + esc(e.message) + '</div><div class="modal-actions"><button class="btn btn-sec" onclick="cerrarModal()">Cerrar</button></div>'); }
+}
+
+// ── Planilla semanal de horas (Reporte de odómetros del GPS) ──
+function cargarXlsx() {
+  return new Promise(function (ok, mal) {
+    if (window.XLSX) return ok();
+    const s = document.createElement('script');
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    s.onload = ok; s.onerror = function () { mal(new Error('No se pudo cargar el lector de Excel. Revisá la conexión.')); };
+    document.head.appendChild(s);
+  });
+}
+function abrirSubir() {
+  SUBIDA = null;
+  mostrarModal('<h3>Subir horas de la semana</h3>' +
+    '<div class="muted" style="font-size:13px">Subí el <b>Reporte de odómetros</b> tal cual sale del GPS (.xlsx). Se toman las columnas <b>Interno</b> y <b>Horas Totales</b>; también sirve una planilla simple con el interno en la columna A y las horas en la B. Primero vas a ver qué cambia y después confirmás.</div>' +
+    '<label class="drop" id="drop"><input type="file" id="archivo" accept=".xlsx,.xls,.csv" style="display:none"><div style="font-size:28px">📄</div><b>Elegí la planilla</b><div style="font-size:12px;margin-top:4px">o arrastrala acá</div></label>' +
+    '<div id="sub-res"></div>' + errHtml() +
+    '<div class="modal-actions" id="sub-acc"><button type="button" class="btn btn-sec" onclick="cerrarModal()">Cancelar</button></div>');
+  const inp = document.getElementById('archivo'), drop = document.getElementById('drop');
+  inp.addEventListener('change', function () { if (inp.files[0]) leerPlanilla(inp.files[0]); });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('sobre'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('sobre'); });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('sobre'); if (e.dataTransfer.files[0]) leerPlanilla(e.dataTransfer.files[0]); });
+}
+const normTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+function fechaCelda(v) {
+  if (v instanceof Date && !isNaN(v)) {
+    const p = n => String(n).padStart(2, '0');
+    return v.getFullYear() + '-' + p(v.getMonth() + 1) + '-' + p(v.getDate()) + ' ' + p(v.getHours()) + ':' + p(v.getMinutes()) + ':' + p(v.getSeconds());
+  }
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v || '').trim());
+  if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') + ' ' + (m[4] || '00').padStart(2, '0') + ':' + (m[5] || '00') + ':' + (m[6] || '00');
+  return '';
+}
+/** Del Excel a [{interno, horas, fecha}]: busca la fila de títulos (Interno / Horas Totales); si no hay, columna A y B. */
+function filasDePlanilla(wb) {
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  // El reporte del GPS declara mal el tamaño de la hoja (dice A1:F16): se calcula con las celdas que tiene de verdad
+  let maxR = 0, maxC = 0;
+  Object.keys(ws).forEach(function (k) { if (k.charAt(0) === '!') return; const c = XLSX.utils.decode_cell(k); if (c.r > maxR) maxR = c.r; if (c.c > maxC) maxC = c.c; });
+  ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+  const m = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+  let hi = -1, ci = 0, ch = 1, cf = -1;
+  for (let i = 0; i < Math.min(m.length, 40); i++) {
+    const r = m[i].map(normTxt);
+    const a = r.indexOf('interno'), b = r.findIndex(x => x === 'horas totales' || x === 'horas' || x === 'hs totales' || x === 'horometro');
+    if (a > -1 && b > -1) { hi = i; ci = a; ch = b; cf = r.findIndex(x => x.indexOf('ultima actualizacion') === 0); break; }
+  }
+  const out = [];
+  for (let i = hi + 1; i < m.length; i++) {
+    const r = m[i];
+    const interno = String(r[ci] === undefined ? '' : r[ci]).trim();
+    const horas = r[ch];
+    if (!interno || horas === '' || horas === undefined) continue;
+    out.push({ interno: interno, horas: String(horas), fecha: cf > -1 ? fechaCelda(r[cf]) : '' });
+  }
+  return { filas: out, formato: hi > -1 ? 'Reporte de odómetros (columnas Interno y Horas Totales)' : 'Planilla simple (columna A interno, B horas)' };
+}
+async function leerPlanilla(file) {
+  const res = document.getElementById('sub-res');
+  res.innerHTML = '<div class="loading" style="padding:10px"><div class="spinner"></div>Leyendo ' + esc(file.name) + '…</div>';
+  try {
+    await cargarXlsx();
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+    const p = filasDePlanilla(wb);
+    if (!p.filas.length) throw new Error('No encontré filas con interno y horas en esa planilla');
+    const r = await api('serviceCargarHoras', { datos: JSON.stringify(p.filas), confirmar: '' });
+    SUBIDA = { filas: p.filas, nombre: file.name };
+    res.innerHTML = '<div class="muted" style="font-size:12px">' + esc(file.name) + ' · ' + esc(p.formato) + ' · ' + p.filas.length + ' filas</div>' + resumenCarga(r);
+    document.getElementById('drop').style.display = 'none';
+    document.getElementById('sub-acc').innerHTML = '<button type="button" class="btn btn-sec" onclick="abrirSubir()">Elegir otra</button>' +
+      '<button type="button" class="btn btn-primary" id="e-btn" onclick="confirmarSubida()"' + (r.actualizadas.length ? '' : ' disabled') + '>✓ Confirmar carga' + (r.actualizadas.length ? ' (' + r.actualizadas.length + ')' : '') + '</button>';
+  } catch (e) { res.innerHTML = ''; mostrarError(e.message); }
+}
+function resumenCarga(r) {
+  const nov = r.novedades;
+  const abre = nov.filter(n => n.accion === 'nueva'), cambia = nov.filter(n => n.accion === 'cambio'), cierra = nov.filter(n => n.accion === 'cerrada');
+  const GRAV = { amarilla: 'b-amarilla', naranja: 'b-naranja', roja: 'b-roja' };
+  let h = '<div class="resumen-carga">' +
+    '<div class="rc"><div class="n">' + r.actualizadas.length + '</div><div class="l">' + (r.confirmado ? 'unidades actualizadas' : 'unidades se actualizan') + '</div></div>' +
+    '<div class="rc"><div class="n">' + abre.length + '</div><div class="l">' + (r.confirmado ? 'services nuevos' : 'services nuevos a hacer') + '</div></div>' +
+    '<div class="rc"><div class="n">' + cambia.length + '</div><div class="l">pasan a vencido o C + Caja</div></div>' +
+    '<div class="rc"><div class="n">' + r.sin_cambio.length + '</div><div class="l">sin cambio de horas</div></div></div>';
+  if (abre.length || cambia.length) h += '<div class="sec">Services' + (r.confirmado ? '' : ' que se van a pedir') + '</div><div class="lst">' + abre.concat(cambia).map(function (n) {
+    return '<div><b>' + esc(n.interno) + '</b><span class="badge ' + (GRAV[n.gravedad] || '') + '">' + esc(n.item) + '</span><span class="muted">' + hs(n.desde) + ' hs desde el último' + (n.accion === 'cambio' ? ' · antes: ' + esc(n.antes) : '') + '</span></div>';
+  }).join('') + '</div>';
+  if (cierra.length) h += '<div class="sec">Se cierran</div><div class="lst">' + cierra.map(n => '<div><b>' + esc(n.interno) + '</b><span>' + esc(n.item) + '</span><span class="muted">ya no corresponde</span></div>').join('') + '</div>';
+  if (r.rechazadas.length) h += '<div class="aviso"><b>No se cargan (' + r.rechazadas.length + '):</b> la lectura es menor que la anterior — ' + r.rechazadas.map(x => esc(x.interno) + ' (' + hs(x.horas) + ' < ' + hs(x.anterior) + ' hs)').join(', ') + '</div>';
+  if (r.invalidas.length) h += '<div class="aviso"><b>Horas que no se entienden:</b> ' + r.invalidas.map(x => esc(x.interno) + ' ("' + esc(x.valor) + '")').join(', ') + '</div>';
+  if (r.sin_base.length) h += '<div class="aviso"><b>Falta el último service</b> de ' + r.sin_base.map(esc).join(', ') + ': se guardan las horas pero no se puede calcular el service hasta cargarlo.</div>';
+  if (r.gps_viejo.length) h += '<div class="aviso"><b>GPS sin actualizar hace más de 7 días:</b> ' + r.gps_viejo.map(x => esc(x.interno) + ' (' + fd(x.fecha) + ')').join(', ') + '</div>';
+  if (r.desconocidas.length) h += '<div class="aviso"><b>Internos que no están en la flota:</b> ' + r.desconocidas.map(esc).join(', ') + '</div>';
+  if (r.faltan.length) h += '<div class="aviso"><b>Unidades de la flota que no vinieron en la planilla (' + r.faltan.length + '):</b> ' + r.faltan.map(esc).join(', ') + '</div>';
+  if (r.ignoradas) h += '<div class="muted" style="font-size:12px">' + r.ignoradas + ' filas que no son unidades (choferes, celulares…) se ignoran.</div>';
+  return h;
+}
+async function confirmarSubida() {
+  if (!SUBIDA) return;
+  const btn = document.getElementById('e-btn'); btn.disabled = true; btn.textContent = 'Cargando…';
+  try {
+    const r = await api('serviceCargarHoras', { datos: JSON.stringify(SUBIDA.filas), confirmar: 'SI' });
+    document.getElementById('sub-res').innerHTML = '<div class="aviso" style="border-left-color:var(--success);background:rgba(63,185,80,.07)">✓ Planilla cargada</div>' + resumenCarga(r);
+    document.getElementById('sub-acc').innerHTML = '<button type="button" class="btn btn-primary" onclick="cerrarModal()">Listo</button>';
+    SUBIDA = null;
+    toast('Horas cargadas · ' + r.actualizadas.length + ' unidades', 'ok');
+    cargar();
+  } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = '✓ Confirmar carga'; }
+}
+
+// ── Último service hecho (arranque o corrección) ──
+let BASE_TODAS = false;
+function abrirBase(solo) {
+  BASE_TODAS = !!solo;
+  const filas = D.filas.filter(f => solo ? f.interno === solo : (BASE_TODAS || f.estado === 'sin_base'));
+  const opts = sel => '<option value="">—</option>' + D.servicios.map(s => '<option value="' + s + '"' + (s === sel ? ' selected' : '') + '>' + esc(D.nombres[s]) + '</option>').join('');
+  mostrarModal('<h3>' + (solo ? 'Último service de la ' + esc(solo) : 'Cargar último service') + '</h3>' +
+    '<div class="muted" style="font-size:13px">Para cada unidad, el último service que se le hizo, la fecha y las horas del odómetro en ese momento. Desde ahí se cuentan las horas para el próximo. Solo se guardan las filas completas.</div>' +
+    (solo ? '' : '<label class="chk"><input type="checkbox" id="b-todas" onchange="BASE_TODAS=this.checked;rehacerBase()"> Mostrar también las que ya tienen service cargado</label>') +
+    '<div class="tabla-wrap"><table class="tb"><thead><tr><th>Unidad</th><th>Horas hoy</th><th>Último service</th><th>Fecha</th><th>Horas en ese service</th></tr></thead><tbody id="b-filas">' + filasBase(filas, opts) + '</tbody></table></div>' +
+    '<div class="field"><label>Observaciones (opcional, para todas las que guardes)</label><input id="b-obs" maxlength="300" placeholder="Ej.: datos de la planilla de taller"></div>' +
+    errHtml() +
+    '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button type="button" class="btn btn-primary" id="e-btn" onclick="guardarBase()">Guardar</button></div>');
+  document.getElementById('b-filas').addEventListener('input', marcarLlenas);
+}
+function filasBase(filas, opts) {
+  if (!filas.length) return '<tr><td colspan="5" class="muted" style="padding:14px">Todas las unidades tienen su último service cargado. Marcá "Mostrar también…" para corregir alguna.</td></tr>';
+  return filas.map(function (f) {
+    return '<tr data-i="' + esc(f.interno) + '"><td><b>' + esc(f.interno) + '</b><div class="muted" style="font-size:11px">' + esc(f.familia || '') + '</div></td>' +
+      '<td>' + hs(f.horas) + '</td>' +
+      '<td><select class="b-tipo">' + opts(f.ultimo) + '</select></td>' +
+      '<td><input type="date" class="b-fecha" max="' + hoyIso() + '" value="' + esc(f.svc_fecha || '') + '"></td>' +
+      '<td><input class="b-horas num" inputmode="decimal" placeholder="Horas" value="' + (f.svc_horas === null || f.svc_horas === undefined ? '' : esc(f.svc_horas)) + '"></td></tr>';
+  }).join('');
+}
+function rehacerBase() {
+  const opts = sel => '<option value="">—</option>' + D.servicios.map(s => '<option value="' + s + '"' + (s === sel ? ' selected' : '') + '>' + esc(D.nombres[s]) + '</option>').join('');
+  document.getElementById('b-filas').innerHTML = filasBase(D.filas.filter(f => BASE_TODAS || f.estado === 'sin_base'), opts);
+}
+function marcarLlenas() {
+  document.querySelectorAll('#b-filas tr[data-i]').forEach(function (tr) {
+    const t = tr.querySelector('.b-tipo').value, fe = tr.querySelector('.b-fecha').value, h = tr.querySelector('.b-horas').value.trim();
+    tr.classList.toggle('lleno', !!(t && fe && h));
+  });
+}
+async function guardarBase() {
+  const obs = document.getElementById('b-obs').value.trim();
+  const datos = [], originales = {};
+  D.filas.forEach(f => { originales[f.interno] = f; });
+  let incompleta = null;
+  document.querySelectorAll('#b-filas tr[data-i]').forEach(function (tr) {
+    const i = tr.dataset.i, t = tr.querySelector('.b-tipo').value, fe = tr.querySelector('.b-fecha').value, h = tr.querySelector('.b-horas').value.trim();
+    const o = originales[i] || {};
+    const igual = t === (o.ultimo || '') && fe === (o.svc_fecha || '') && h === (o.svc_horas === null || o.svc_horas === undefined ? '' : String(o.svc_horas));
+    if (igual) return;
+    if (!t && !fe && !h) return;
+    if (!(t && fe && h)) { incompleta = incompleta || i; return; }
+    datos.push({ interno: i, tipo: t, fecha: fe, horas: h, observaciones: obs });
+  });
+  if (incompleta) return mostrarError('Completá service, fecha y horas de la ' + incompleta + ' (o dejala vacía)');
+  if (!datos.length) return mostrarError('No hay cambios para guardar');
+  const btn = document.getElementById('e-btn'); btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    const r = await api('serviceBase', { datos: JSON.stringify(datos) });
+    const pide = r.unidades.filter(u => u.toca);
+    toast(r.cargados + (r.cargados === 1 ? ' unidad actualizada' : ' unidades actualizadas') + (pide.length ? ' · ' + pide.length + ' con service a hacer' : ''), 'ok');
+    cerrarModal(); cargar();
+  } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = 'Guardar'; }
+}
+
+// ── Planilla para imprimir ──
+function imprimir() {
+  if (!D) return;
+  const l = D.filas.filter(f => PEND.indexOf(f.estado) > -1).sort(ordenPend);
+  if (!l.length) return toast('No hay services pendientes para imprimir', 'ok');
+  const ahora = new Date();
+  document.getElementById('impresion').innerHTML =
+    '<h1>Services pendientes — SIM Solbayres</h1><div class="sub">Impreso el ' + ahora.toLocaleDateString('es-AR') + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) +
+    ' · ' + l.length + (l.length === 1 ? ' unidad' : ' unidades') + (D.ultima_carga ? ' · horas al ' + fh(D.ultima_carga.fecha) : '') + '</div>' +
+    '<table><thead><tr><th style="width:9%">Unidad</th><th style="width:10%">Fecha último service</th><th style="width:10%">Odómetro último service</th><th style="width:13%">Service a realizar</th>' +
+    '<th class="mano" style="width:10%">Fecha realizado</th><th class="mano" style="width:10%">Odómetro actual</th><th class="mano" style="width:8%">Turno</th><th class="mano">Observaciones</th></tr></thead><tbody>' +
+    l.map(function (f) {
+      return '<tr><td class="int">' + esc(f.interno) + '<small>' + esc(f.familia || '') + '</small></td>' +
+        '<td>' + fd(f.svc_fecha) + '<small>' + esc(f.ultimo_nombre) + '</small></td>' +
+        '<td>' + hs(f.svc_horas) + ' hs</td>' +
+        '<td><b>' + esc(f.toca_nombre) + '</b><small>' + hs(f.desde) + ' hs desde el último' + (f.novedad && f.novedad.ot_id ? ' · ' + esc(f.novedad.ot_id) : '') + '</small></td>' +
+        '<td></td><td></td><td></td><td></td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<div class="pie">Completar a mano y cargarlo al cerrar la OT del service: fecha, odómetro (horas de motor), turno y observaciones.</div>';
+  window.print();
+}
+
+cargar();
+</script>
+</body>
+</html>

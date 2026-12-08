@@ -111,6 +111,8 @@ if (qs.get('interno')) document.getElementById('f-buscar').value = qs.get('inter
 const EST_LBL = { pendiente: 'Pendiente', en_curso: 'En curso', resuelta: 'Resuelta', anulada: 'Anulada' };
 const LOG_LBL = {
   alta: ['Alta de la novedad', 'var(--amarilla)'],
+  service_alta: ['Toca el service (planilla de horas)', 'var(--amarilla)'],
+  service_cambio: ['Cambió el service que toca', 'var(--naranja)'],
   alta_reincidencia: ['Alta por reincidencia', 'var(--naranja)'],
   reiteracion: ['Reportada otra vez', 'var(--naranja)'],
   reporte_mismo_dia: ['Reportada de nuevo (mismo día)', 'var(--muted)'],
@@ -204,6 +206,9 @@ async function abrir(id) {
     if (otAbierta(n)) {
       acciones = '<div class="acciones"><div class="muted" style="font-size:14px">🔧 Está en la <b style="color:#79c0ff">' + esc(n.ot_id) + '</b> (' + esc(OT_EST[n.ot_estado]) + '): se resuelve sola al cerrar la orden de trabajo.</div>' +
         (puedeOT ? '<div class="row"><a class="btn btn-sec" style="text-align:center;text-decoration:none" href="ordenes.html?id=' + encodeURIComponent(n.ot_id) + '">Ver ' + esc(n.ot_id) + '</a></div>' : '') + '</div>';
+    } else if (String(n.item_id).indexOf('SVC-') === 0 && !resuelta) {
+      acciones = '<div class="acciones"><div class="muted" style="font-size:14px">🛢️ Es un service por horas de motor: se cierra con la orden de trabajo del service, cargando el odómetro.</div>' +
+        (puedeOT ? '<div class="row"><a class="btn btn-sec" style="text-align:center;text-decoration:none;color:#79c0ff;border-color:rgba(121,192,255,.5)" href="ordenes.html?nueva=1&tipo=service&interno=' + encodeURIComponent(n.interno) + '&nov=' + encodeURIComponent(n.id) + '">🔧 Armar OT del service</a></div>' : '') + '</div>';
     } else if (puedeCerrar && !resuelta) {
       acciones = '<div class="acciones"><div class="field"><label for="a-com">Comentario (obligatorio para resolver)</label>' +
         '<textarea id="a-com" rows="2" maxlength="500" placeholder="Qué se hizo / en qué está"></textarea></div>' +

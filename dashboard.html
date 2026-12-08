@@ -293,13 +293,13 @@ const session = getSession();
 const puedeCerrar = !!session && ROLES_CIERRAN.indexOf(session.rol) > -1;
 const puedeOT = !!session && ROLES_OT.indexOf(session.rol) > -1;
 const OT_EST = { abierta: 'Abierta', en_curso: 'En curso', esperando_repuesto: 'Esperando repuesto' };
-function linkNuevaOT(interno, novIds) { return 'ordenes.html?nueva=1&interno=' + encodeURIComponent(interno) + (novIds.length ? '&nov=' + encodeURIComponent(novIds.join(',')) : ''); }
+function linkNuevaOT(interno, novIds, svc) { return 'ordenes.html?nueva=1' + (svc ? '&tipo=service' : '') + '&interno=' + encodeURIComponent(interno) + (novIds.length ? '&nov=' + encodeURIComponent(novIds.join(',')) : ''); }
 function otTag(n) { return n.ot_id ? (puedeOT ? '<a class="ot-tag" href="ordenes.html?id=' + encodeURIComponent(n.ot_id) + '" onclick="event.stopPropagation()">' : '<span class="ot-tag">') + '🔧 ' + esc(n.ot_id) + ' · ' + esc(OT_EST[n.ot_estado] || '') + (puedeOT ? '</a>' : '</span>') : ''; }
 // Botones de una novedad: con OT abierta → se resuelve al cerrar la OT; sin OT → OK rápido y/o armar OT
 function accionesNov(u, n, grande) {
   if (n.ot_id) return '';
-  return (puedeOT ? '<a class="btn-ot" href="' + linkNuevaOT(u.interno, [n.id]) + '" onclick="event.stopPropagation()" title="Armar orden de trabajo">🔧 ' + (grande ? 'Orden de trabajo' : 'OT') + '</a>' : '') +
-    (puedeCerrar ? '<button type="button" class="btn-ok" onclick="event.stopPropagation(); pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? (grande ? '✓ Liberar unidad' : '✓ Liberar') : (grande ? '✓ OK · Cerrar' : '✓ OK')) + '</button>' : '');
+  return (puedeOT ? '<a class="btn-ot" href="' + linkNuevaOT(u.interno, [n.id], String(n.item_id).indexOf('SVC-') === 0) + '" onclick="event.stopPropagation()" title="Armar orden de trabajo">🔧 ' + (grande ? 'Orden de trabajo' : 'OT') + '</a>' : '') +
+    (puedeCerrar && String(n.item_id).indexOf('SVC-') !== 0 ? '<button type="button" class="btn-ok" onclick="event.stopPropagation(); pedirCierre(\'' + esc(u.interno) + '\',\'' + esc(n.id) + '\')">' + (n.item_id === 'NOAPTO' ? (grande ? '✓ Liberar unidad' : '✓ Liberar') : (grande ? '✓ OK · Cerrar' : '✓ OK')) + '</button>' : '');
 }
 if (!session) document.getElementById('nav-back').href = 'login.html';
 
