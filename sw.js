@@ -1,8 +1,8 @@
 // Service worker — SIM Solbayres
 // Estrategia: red primero (siempre la versión más nueva), caché como respaldo si no hay señal.
 // Las llamadas al Apps Script NUNCA se cachean.
-const VERSION = 'ck-v28';
-const SHELL = ['index.html', 'login.html', 'checklist.html', 'dashboard.html', 'novedades.html', 'estadisticas.html', 'config.html', 'cargados.html', 'controles.html', 'ordenes.html', 'ot.html', 'historial.html', 'servicios.html', 'noautorizado.html', 'common.js', 'styles.css', 'manifest.json', 'icon.svg'];
+const VERSION = 'ck-v29';
+const SHELL = ['index.html', 'login.html', 'checklist.html', 'dashboard.html', 'novedades.html', 'estadisticas.html', 'config.html', 'cargados.html', 'controles.html', 'ordenes.html', 'ot.html', 'historial.html', 'servicios.html', 'noautorizado.html', 'common.js', 'styles.css', 'impresion.css', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

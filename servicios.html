@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="impresion.css">
 <style>
 .wrap { max-width: 1200px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
 .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
@@ -79,23 +80,23 @@ a.lnk:hover, button.lnk:hover { text-decoration: underline; }
 .info { background: var(--bg3); border-radius: 9px; padding: 9px 12px; }
 .info .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .info .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
-/* Planilla para imprimir */
+/* Planilla para imprimir (estilo estándar: impresion.css) */
 #impresion { display: none; }
+#impresion td.mano { height: 13mm; }
+#impresion { padding: 0 1px; }
+#impresion table { table-layout: fixed; }
+#impresion th { padding: 1.6mm 1.6mm; font-size: 7.5pt; }
+#impresion td { padding: 1.8mm 1.6mm; overflow-wrap: anywhere; }
+#impresion td.uni { font-size: 15pt; }
+#impresion td .it { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 10.5pt; }
+#impresion .mk { margin-left: 0; margin-top: .6mm; }
+#impresion .cb { gap: .8mm; }
+#impresion .cbs { gap: 1.6mm; }
 @media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  body { background: #fff !important; color: #000 !important; }
+  @page { size: A4; margin: 11mm 10mm 11mm; }
+  html, body { background: #fff !important; color: #111 !important; }
   body > *:not(#impresion) { display: none !important; }
-  #impresion { display: block; font-family: Arial, sans-serif; color: #000; }
-  #impresion h1 { font-size: 16px; margin: 0 0 2px; }
-  #impresion .sub { font-size: 11px; color: #444; margin-bottom: 8px; }
-  #impresion table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  #impresion th { background: #e6e6e6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border: 1px solid #555; padding: 5px 4px; text-align: left; font-size: 10px; text-transform: uppercase; }
-  #impresion th.mano { background: #fff7e0 !important; }
-  #impresion td { border: 1px solid #555; padding: 0 4px; height: 30px; vertical-align: middle; }
-  #impresion td.int { font-size: 15px; font-weight: bold; }
-  #impresion td small { color: #555; font-size: 9px; display: block; }
-  #impresion tr { page-break-inside: avoid; }
-  #impresion .pie { font-size: 10px; color: #444; margin-top: 8px; }
+  #impresion { display: block; }
 }
 @media (max-width: 900px) {
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -141,7 +142,7 @@ a.lnk:hover, button.lnk:hover { text-decoration: underline; }
 <div class="modal-bg" id="modal" onclick="if (event.target === this) cerrarModal()">
   <div class="modal grande" id="m"></div>
 </div>
-<div id="impresion"></div>
+<div id="impresion" class="imp"></div>
 
 <script src="common.js"></script>
 <script>
@@ -438,26 +439,37 @@ async function guardarBase() {
   } catch (e) { mostrarError(e.message); btn.disabled = false; btn.textContent = 'Guardar'; }
 }
 
-// ── Planilla para imprimir ──
+// ── Planilla para imprimir (estilo estándar de impresión, A4 vertical, solo informativa) ──
+const GRAV = { toca: 'amarilla', vencido: 'naranja', completo: 'roja', muy_vencido: 'roja' };
+const GRAV_TXT = { toca: 'Toca', vencido: 'Vencido', completo: 'C + Caja', muy_vencido: 'Muy vencido' };
 function imprimir() {
   if (!D) return;
   const l = D.filas.filter(f => PEND.indexOf(f.estado) > -1).sort(ordenPend);
   if (!l.length) return toast('No hay services pendientes para imprimir', 'ok');
-  const ahora = new Date();
-  document.getElementById('impresion').innerHTML =
-    '<h1>Services pendientes — SIM Solbayres</h1><div class="sub">Impreso el ' + ahora.toLocaleDateString('es-AR') + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) +
-    ' · ' + l.length + (l.length === 1 ? ' unidad' : ' unidades') + (D.ultima_carga ? ' · horas al ' + fh(D.ultima_carga.fecha) : '') + '</div>' +
-    '<table><thead><tr><th style="width:9%">Unidad</th><th style="width:10%">Fecha último service</th><th style="width:10%">Odómetro último service</th><th style="width:13%">Service a realizar</th>' +
-    '<th class="mano" style="width:10%">Fecha realizado</th><th class="mano" style="width:10%">Odómetro actual</th><th class="mano" style="width:8%">Turno</th><th class="mano">Observaciones</th></tr></thead><tbody>' +
-    l.map(function (f) {
-      return '<tr><td class="int">' + esc(f.interno) + '<small>' + esc(f.familia || '') + '</small></td>' +
-        '<td>' + fd(f.svc_fecha) + '<small>' + esc(f.ultimo_nombre) + '</small></td>' +
-        '<td>' + hs(f.svc_horas) + ' hs</td>' +
-        '<td><b>' + esc(f.toca_nombre) + '</b><small>' + hs(f.desde) + ' hs desde el último' + (f.novedad && f.novedad.ot_id ? ' · ' + esc(f.novedad.ot_id) : '') + '</small></td>' +
-        '<td></td><td></td><td></td><td></td></tr>';
-    }).join('') + '</tbody></table>' +
-    '<div class="pie">Completar a mano y cargarlo al cerrar la OT del service: fecha, odómetro (horas de motor), turno y observaciones.</div>';
-  window.print();
+  const cuenta = {}; l.forEach(f => { const g = GRAV[f.estado]; cuenta[g] = (cuenta[g] || 0) + 1; });
+  const tags = [['roja', 'C + Caja'], ['naranja', 'vencidos'], ['amarilla', 'toca']]
+    .filter(x => cuenta[x[0]]).map(x => ({ txt: cuenta[x[0]] + ' ' + x[1], cls: x[0] }));
+  const casillas = '<div class="cbs">' + ['M', 'T', 'N'].map(t => '<span class="cb"><i></i>' + t + '</span>').join('') + '</div>';
+  const cont = document.getElementById('impresion');
+  cont.innerHTML =
+    impCabecera({ sub: 'Planilla de services · Mantenimiento de flota', t: 'Services pendientes', n: l.length + (l.length === 1 ? ' unidad' : ' unidades'), tags: tags }) +
+    '<h2>Services a realizar</h2>' +
+    '<table><colgroup>' + [3.5, 11, 11, 10, 16.5, 11, 11, 12, 14].map(w => '<col style="width:' + w + '%">').join('') + '</colgroup><thead>' +
+      '<tr><th colspan="5" class="grupo">Datos del sistema</th><th colspan="4" class="grupo mano sep">Completar a mano</th></tr>' +
+      '<tr><th>#</th><th>Unidad</th><th>Último service</th><th>Odómetro último service</th><th>Service a realizar</th>' +
+      '<th class="mano sep">Fecha realizado</th><th class="mano">Odómetro actual</th><th class="mano">Turno</th><th class="mano">Observaciones</th></tr>' +
+    '</thead><tbody>' +
+    l.map(function (f, i) {
+      const g = GRAV[f.estado];
+      return '<tr><td class="n">' + (i + 1) + '</td>' +
+        '<td class="uni">' + esc(f.interno) + '<span class="sm">' + esc(f.familia || '') + (f.dominio ? '<br>' + esc(f.dominio) : '') + '</span></td>' +
+        '<td><span class="it">' + esc(f.ultimo_nombre || '—') + '</span><span class="sm">' + (f.svc_fecha ? fd(f.svc_fecha) : 'Sin fecha') + '</span></td>' +
+        '<td><span class="it">' + hs(f.svc_horas) + ' hs</span></td>' +
+        '<td><span class="it">' + esc(f.toca_nombre) + '</span><br><span class="mk ' + g + '">' + GRAV_TXT[f.estado] + '</span>' +
+          '<span class="sm">' + hs(f.desde) + ' hs del último' + (f.novedad && f.novedad.ot_id ? ' · OT ' + esc(f.novedad.ot_id) : '') + '</span></td>' +
+        '<td class="mano sep"></td><td class="mano"></td><td class="mano">' + casillas + '</td><td class="mano"></td></tr>';
+    }).join('') + '</tbody></table>';
+  impImprimir(cont);
 }
 
 cargar();

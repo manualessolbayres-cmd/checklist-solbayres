@@ -169,6 +169,32 @@ const GRAVEDAD = {
   roja:     { color: '#f85149', label: 'Grave / crítica' }
 };
 
+// ── Impresiones (estilo estándar, ver impresion.css) ────────────────────────
+// Encabezado igual al de la orden de trabajo. o = { sub, t, n, tags: [{ txt, cls }] }
+function impCabecera(o) {
+  return '<div class="imp-cab"><img src="icon.svg" alt="">' +
+    '<div class="imp-marca"><div class="l">SIM <span>///</span> Solbayres</div><div class="s">' + esc(o.sub || '') + '</div></div>' +
+    '<div class="imp-num"><div class="t">' + esc(o.t || '') + '</div><div class="n">' + esc(o.n || '') + '</div>' +
+    ((o.tags || []).length ? '<div class="imp-tags">' + o.tags.map(function (g) { return '<span class="imp-tag ' + esc(g.cls || '') + '">' + esc(g.txt) + '</span>'; }).join('') + '</div>' : '') +
+    '</div></div>';
+}
+function impFirmas(nombres) {
+  return '<div class="imp-firmas">' + nombres.map(function (n) { return '<div class="imp-firma">' + esc(n) + '</div>'; }).join('') + '</div>';
+}
+function impPie(ref, quien) {
+  const a = new Date();
+  return '<div class="imp-pie"><span>SIM Solbayres · ' + esc(ref) + '</span><span>Impreso el ' + a.toLocaleDateString('es-AR') + ' ' +
+    a.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + (quien ? ' por ' + esc(quien) : '') + '</span></div>';
+}
+// Imprime cuando el logo y las fuentes ya cargaron (si no, a veces sale la hoja sin logo)
+async function impImprimir(cont) {
+  try { await document.fonts.ready; } catch (e) {}
+  await Promise.all(Array.prototype.map.call(cont.querySelectorAll('img'), function (im) {
+    return im.complete ? null : new Promise(function (ok) { im.onload = im.onerror = ok; setTimeout(ok, 2500); });
+  }));
+  setTimeout(function () { window.print(); }, 50);
+}
+
 // ── Service worker (PWA instalable + funciona con señal mala) ───────────────
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
