@@ -181,6 +181,7 @@
 </div>
 
 <script src="common.js"></script>
+<script src="planillas.js"></script>
 <script>
 const session = requireAuth(ROLES_OT, 'Órdenes de trabajo');
 const params = new URLSearchParams(location.search);
@@ -525,6 +526,7 @@ function nuevaOT(interno, novSel, tipoIni) {
       '<datalist id="l-uni">' + PER.unidades.map(function (u) { return '<option value="' + esc(u.interno) + '">' + esc(u.familia + (u.dominio ? ' · ' + u.dominio : '')) + '</option>'; }).join('') + '</datalist>' +
       '<div class="hint" id="e-uni-desc"></div></div>' +
       '<div class="field"><label>Tipo</label><select id="e-tipo">' + Object.keys(TIPO_LBL).map(function (k) { return '<option value="' + k + '">' + TIPO_LBL[k] + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="field" id="f-svc-tipo" style="display:none"><label>¿Qué service se hace?</label><select id="e-svc-tipo"><option value="">Elegí el service…</option>' + Object.keys(SVC_NOMBRES).map(function (k) { return '<option value="' + k + '">' + SVC_NOMBRES[k] + '</option>'; }).join('') + '</select><div class="hint">Al imprimir la OT sale también la planilla de ese service.</div></div>' +
     '<div class="sec">Novedades de la unidad</div><div id="e-novs"><div class="muted" style="font-size:13px">Elegí la unidad para ver sus novedades abiertas.</div></div>' +
     '<div class="field"><label>Otras tareas (una por renglón)</label><textarea id="e-tareas" rows="3" placeholder="Ej.: Service 20.000 km&#10;Cambio de filtros"></textarea>' +
       '<div class="hint">Para services, preventivos o trabajos que no salen de una novedad.</div></div>' +
@@ -537,11 +539,19 @@ function nuevaOT(interno, novSel, tipoIni) {
     '<div class="modal-actions"><button type="button" class="btn btn-sec" onclick="cerrarModal()">Cancelar</button><button type="button" class="btn btn-primary" id="e-btn" onclick="crear()">Crear OT</button></div>');
   activarBuscaPersonal();
   if (form.tipoIni) document.getElementById('e-tipo').value = form.tipoIni;
+  document.getElementById('e-tipo').addEventListener('change', verServiceTipo);
+  document.getElementById('e-novs').addEventListener('change', function () { if (novServiceElegida()) document.getElementById('e-tipo').value = 'service'; verServiceTipo(); });
+  document.getElementById('e-tareas').addEventListener('change', function () { const c = tipoServiceTexto(this.value), s = document.getElementById('e-svc-tipo'); if (c && !s.value) s.value = c; });
+  verServiceTipo();
   const inp = document.getElementById('e-int');
   let tm;
   inp.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(cargarNovedadesUnidad, 350); });
   if (interno) cargarNovedadesUnidad(); else if (window.innerWidth > 600) inp.focus();
 }
+// El service se elige a mano solo si la OT no sale de la novedad de service (ahí ya viene definido)
+function novServiceElegida() { return seleccion('e-nov').some(function (id) { return novsUnidad.some(function (n) { return n.id === id && String(n.item_id).indexOf('SVC-') === 0; }); }); }
+function verServiceTipo() { document.getElementById('f-svc-tipo').style.display = document.getElementById('e-tipo').value === 'service' && !novServiceElegida() ? '' : 'none'; }
+let novsUnidad = [];
 async function cargarNovedadesUnidad() {
   const interno = document.getElementById('e-int').value.trim();
   const u = PER.unidades.filter(function (x) { return x.interno === interno; })[0];
@@ -552,11 +562,12 @@ async function cargarNovedadesUnidad() {
   try {
     const l = await api('novedades', { estado: 'abiertas', interno: interno }, { retry: true });
     if (document.getElementById('e-int').value.trim() !== interno) return;
-    box.innerHTML = novedadesHtml(l, form.novSel, '');
+    box.innerHTML = novedadesHtml(l, form.novSel, ''); novsUnidad = l;
     const sinOT = l.filter(function (n) { return !n.ot_id; });
     const elegidas = sinOT.filter(function (n) { return form.novSel.indexOf(n.id) > -1; });
     if (elegidas.some(function (n) { return String(n.item_id).indexOf('SVC-') === 0; })) document.getElementById('e-tipo').value = 'service';
     else if (elegidas.length && !form.tipoIni) document.getElementById('e-tipo').value = 'correctivo';
+    verServiceTipo();
   } catch (e) { box.innerHTML = '<div class="error-msg show">' + esc(e.message) + '</div>'; }
 }
 async function crear() {
@@ -565,6 +576,12 @@ async function crear() {
                   mecanicos: perSel.slice(), prioridad: document.getElementById('e-pri').value, km: document.getElementById('e-km').value.trim(),
                   descripcion: document.getElementById('e-desc').value.trim(), fuera_servicio: document.getElementById('e-fs').checked, req_id: form.reqId };
   if (!datos.interno) return mostrarError('Elegí la unidad');
+  if (datos.tipo === 'service' && !novServiceElegida()) {
+    const cod = document.getElementById('e-svc-tipo').value;
+    if (!cod) return mostrarError('Elegí qué service se hace (A, B, C o C + Caja)');
+    // el service va como primera tarea, salvo que ya esté escrito igual
+    if (tipoServiceTexto(datos.tareas[0]) !== cod) datos.tareas.unshift(SVC_NOMBRES[cod]);
+  }
   if (!datos.novedades.length && !datos.tareas.length) return mostrarError('Marcá al menos una novedad o escribí una tarea');
   if (!datos.mecanicos.length) return mostrarError('Asigná al menos una persona del taller');
   btn.disabled = true; btn.textContent = 'Creando…';
@@ -674,7 +691,7 @@ function serviceCierreHtml(s) {
   return '<div class="sec">🛢️ Datos del service</div>' +
     '<div class="hint">Último: ' + (s.ultimo ? esc(s.nombres[s.ultimo]) + ' · ' + dmy(s.svc_fecha) + ' · ' + hsf(s.svc_horas) + ' hs' : 'sin cargar') +
       ' — Horas en la última lectura: ' + hsf(s.horas) + (s.horas_fecha ? ' (' + dmy(s.horas_fecha) + ')' : '') + '. Las horas que cargues quedan como base para el próximo service.</div>' +
-    '<div class="dos"><div class="field"><label>Service realizado</label><select id="e-svc">' + Object.keys(s.nombres).map(function (k) { return '<option value="' + k + '"' + (k === s.sugerido ? ' selected' : '') + '>' + esc(s.nombres[k]) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="dos"><div class="field"><label>Service realizado</label><select id="e-svc">' + Object.keys(s.nombres).map(function (k) { return '<option value="' + k + '"' + (k === (tipoServiceOT(D.ot, D.tareas) || s.sugerido) ? ' selected' : '') + '>' + esc(s.nombres[k]) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label>Fecha realizado</label><input type="date" id="e-svc-fecha" value="' + hoy + '" max="' + hoy + '"></div></div>' +
     '<div class="dos"><div class="field"><label>Odómetro actual (horas de motor)</label><input id="e-svc-horas" inputmode="decimal" placeholder="Ej.: ' + (s.horas ? Math.round(s.horas) : '1460') + '"></div>' +
       '<div class="field"><label>Turno</label><select id="e-svc-turno"><option value="">Elegí el turno</option>' + s.turnos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
