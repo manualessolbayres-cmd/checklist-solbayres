@@ -23,7 +23,7 @@
 .kpi.on { box-shadow: 0 0 0 2px rgba(232,160,32,.45); }
 .kpi .n { font-family: var(--cond); font-size: 30px; font-weight: 800; line-height: 1; }
 .kpi .l { font-family: var(--cond); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
-.kpi.toca { --c: var(--amarilla); } .kpi.vencido { --c: var(--naranja); } .kpi.completo { --c: var(--danger); } .kpi.enot { --c: #338ced; } .kpi.al_dia { --c: var(--success); } .kpi.sin { --c: #6e7681; }
+.kpi.proyectado { --c: #b98af5; } .kpi.toca { --c: var(--amarilla); } .kpi.vencido { --c: var(--naranja); } .kpi.completo { --c: var(--danger); } .kpi.enot { --c: #338ced; } .kpi.al_dia { --c: var(--success); } .kpi.sin { --c: #6e7681; }
 .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .bar input[type=search] { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: inherit; font-size: 15px; padding: 8px 12px; outline: none; flex: 0 1 260px; min-width: 180px; }
 .bar input:focus { border-color: var(--gold); }
@@ -38,7 +38,9 @@
 .u { display: grid; grid-template-columns: 70px minmax(150px, 1.1fr) minmax(170px, 1.2fr) minmax(150px, 1fr) minmax(170px, auto); gap: 14px; align-items: center;
      padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--c, var(--border)); border-radius: 10px; cursor: pointer; }
 .u:hover { border-color: #3b4558; border-left-color: var(--c, #3b4558); }
-.u.toca { --c: var(--amarilla); } .u.vencido { --c: var(--naranja); } .u.completo, .u.muy_vencido { --c: var(--danger); } .u.al_dia { --c: var(--success); }
+.u.proyectado { --c: #b98af5; } .u.toca { --c: var(--amarilla); }
+.b-proy { background: rgba(185,138,245,.16); color: #cdb0fa; border-color: rgba(185,138,245,.45); }
+.proy { color: #cdb0fa; } .u.vencido { --c: var(--naranja); } .u.completo, .u.muy_vencido { --c: var(--danger); } .u.al_dia { --c: var(--success); }
 .u-num { font-family: var(--cond); font-size: 26px; font-weight: 800; line-height: 1; color: var(--gold); }
 .u .k { font-family: var(--cond); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .u .v { font-size: 14px; font-weight: 600; }
@@ -148,10 +150,10 @@ a.lnk:hover, button.lnk:hover { text-decoration: underline; }
 <script>
 const session = requireAuth(ROLES_OT, 'Services');
 const EST = {
-  toca: ['Toca', 'b-amarilla'], vencido: ['Vencido', 'b-naranja'], completo: ['C + Caja', 'b-roja'], muy_vencido: ['C + Caja · muy vencido', 'b-roja'],
+  proyectado: ['Proyectado', 'b-proy'], toca: ['Toca', 'b-amarilla'], vencido: ['Vencido', 'b-naranja'], completo: ['C + Caja', 'b-roja'], muy_vencido: ['C + Caja · muy vencido', 'b-roja'],
   al_dia: ['Al día', 'b-verde'], sin_base: ['Falta el último service', ''], sin_lectura: ['Sin lectura de horas', '']
 };
-const PEND = ['toca', 'vencido', 'completo', 'muy_vencido'];
+const PEND = ['proyectado', 'toca', 'vencido', 'completo', 'muy_vencido'];
 const OT_EST = { abierta: 'Abierta', en_curso: 'En curso', esperando_repuesto: 'Esperando repuesto' };
 let D = null, FILTRO = 'pend', SUBIDA = null;
 
@@ -176,7 +178,8 @@ async function cargar() {
     document.getElementById('btn-base').style.display = D.puede_cargar ? '' : 'none';
     const u = D.umbrales;
     document.getElementById('reglas').innerHTML = 'Ciclo <b>A → B → C → C + Caja</b> y vuelve al A, cada 300 hs de motor. Desde las <b>' + u.aviso + ' hs</b> del último service se abre la novedad (amarilla); pasadas las <b>' + u.vencido +
-      ' hs</b> queda vencido (naranja); desde las <b>' + u.completo + ' hs</b> corresponde el <b>C + Caja</b> aunque tocara otro (roja). Las horas salen de la planilla semanal del GPS y del odómetro que se carga al cerrar la OT del service.';
+      ' hs</b> queda vencido (naranja); desde las <b>' + u.completo + ' hs</b> corresponde el <b>C + Caja</b> aunque tocara otro (roja). Las horas salen de la planilla semanal del GPS y del odómetro que se carga al cerrar la OT del service.' +
+      (u.meta ? ' <span class="proy"><b>Proyección:</b> con las últimas ' + u.proy_lecturas + ' planillas se calculan las horas por semana de cada unidad; si va a pasar las <b>' + u.meta + ' hs</b> antes de la próxima planilla (' + u.proy_dias + ' días), el service se pide antes (Proyectado). Los tramos de más de ' + u.max_sem + ' hs por semana se descartan.</span>' : '');
     document.getElementById('carga-info').innerHTML = D.ultima_carga ? 'Última planilla de horas: <b>' + esc(fh(D.ultima_carga.fecha)) + '</b> · ' + esc(D.ultima_carga.usuario) : 'Todavía no se subió ninguna planilla de horas.';
     pintar();
   } catch (e) { document.getElementById('lista').innerHTML = '<div class="panel vacio">' + esc(e.message) + '</div>'; }
@@ -185,6 +188,7 @@ async function cargar() {
 function cuenta(fn) { return D.filas.filter(fn).length; }
 function pintar() {
   const k = [
+    ['proyectado', cuenta(f => f.estado === 'proyectado'), 'Pasa las 300 hs esta semana', 'proyectado'],
     ['toca', cuenta(f => f.estado === 'toca'), 'Toca el service', 'toca'],
     ['vencido', cuenta(f => f.estado === 'vencido'), 'Vencidos (+325 hs)', 'vencido'],
     ['completo', cuenta(f => f.estado === 'completo' || f.estado === 'muy_vencido'), 'C + Caja (+450 hs)', 'completo'],
@@ -202,7 +206,7 @@ function pintar() {
   document.getElementById('lista').innerHTML = l.length ? l.map(filaHtml).join('') :
     '<div class="panel vacio">' + (FILTRO === 'pend' ? 'No hay services pendientes' + (q ? ' con esa búsqueda' : '') + ' 👌' : 'No hay unidades para mostrar') + '</div>';
 }
-const NIV = { muy_vencido: 0, completo: 1, vencido: 2, toca: 3, al_dia: 4, sin_lectura: 5, sin_base: 6 };
+const NIV = { muy_vencido: 0, completo: 1, vencido: 2, toca: 3, proyectado: 4, al_dia: 5, sin_lectura: 6, sin_base: 7 };
 function ordenPend(a, b) { return (NIV[a.estado] - NIV[b.estado]) || ((b.desde || 0) - (a.desde || 0)) || a.interno.localeCompare(b.interno, 'es', { numeric: true }); }
 function filtroFn(f) {
   if (f === 'pend') return x => PEND.indexOf(x.estado) > -1;
@@ -220,8 +224,9 @@ function filaHtml(f) {
   const ult = f.ultimo ? esc(f.ultimo_nombre) : '<span class="muted">Sin cargar</span>';
   const pct = f.desde === null ? 0 : Math.max(0, Math.min(100, f.desde / 300 * 100));
   let svc;
-  if (f.toca) svc = '<div class="v">' + esc(f.toca_nombre) + '</div><div class="s">' + hs(f.desde) + ' hs desde el último</div>';
-  else if (f.estado === 'al_dia') svc = '<div class="v">' + esc(f.proximo_nombre) + '</div><div class="s">faltan ' + hs(f.faltan) + ' hs para el aviso · lleva ' + hs(f.desde) + '</div>';
+  const proy = f.hs_sem ? '<div class="s proy">≈' + hs(f.hs_sem) + ' hs por semana' + (f.fecha_meta ? ' · llega a 300 hs el ' + fd(f.fecha_meta).slice(0, 5) : '') + '</div>' : '';
+  if (f.toca) svc = '<div class="v">' + esc(f.toca_nombre) + '</div><div class="s">' + hs(f.desde) + ' hs desde el último</div>' + proy;
+  else if (f.estado === 'al_dia') svc = '<div class="v">' + esc(f.proximo_nombre) + '</div><div class="s">faltan ' + hs(f.faltan) + ' hs para el aviso · lleva ' + hs(f.desde) + '</div>' + proy;
   else svc = '<div class="v muted">—</div><div class="s">' + (f.estado === 'sin_base' ? 'Cargá el último service' : 'Esperando la planilla de horas') + '</div>';
   let acc = badge(EST[f.estado]);
   if (f.novedad && f.novedad.ot_id) acc += '<a class="btn-ot" href="ordenes.html?id=' + encodeURIComponent(f.novedad.ot_id) + '" onclick="event.stopPropagation()">🔧 ' + esc(f.novedad.ot_id) + ' · ' + esc(OT_EST[f.novedad.ot_estado] || f.novedad.ot_estado) + '</a>';
@@ -257,9 +262,12 @@ async function detalle(interno) {
         '<div class="info"><div class="k">Service a realizar</div><div class="v">' + esc(f.toca_nombre || f.proximo_nombre || '—') + '</div></div>' +
         '<div class="info"><div class="k">Horas desde el último</div><div class="v">' + hs(f.desde) + '</div></div>' +
         '<div class="info"><div class="k">Horas hoy</div><div class="v">' + hs(f.horas) + '</div></div>' +
+        '<div class="info"><div class="k">Horas por semana</div><div class="v">' + (f.hs_sem ? '≈' + hs(f.hs_sem) : '—') + '</div></div>' +
+        '<div class="info"><div class="k">Llega a 300 hs</div><div class="v">' + (f.fecha_meta ? fd(f.fecha_meta) : '—') + '</div></div>' +
         '<div class="info"><div class="k">Último service</div><div class="v">' + esc(f.ultimo_nombre || '—') + '</div></div>' +
         '<div class="info"><div class="k">Fecha · odómetro</div><div class="v">' + (f.ultimo ? fd(f.svc_fecha) + ' · ' + hs(f.svc_horas) + ' hs' : '—') + '</div></div>' +
       '</div>' +
+      (f.proy_descartados ? '<div class="aviso">Para las horas por semana se descartaron ' + f.proy_descartados + ' tramo(s) imposible(s) (más de ' + (D && D.umbrales ? D.umbrales.max_sem : 168) + ' hs por semana o lectura menor a la anterior). Revisá las lecturas.</div>' : '') +
       (f.novedad ? '<div class="aviso">Novedad abierta: <b>' + esc(f.novedad.item) + '</b>' + (f.novedad.ot_id ? ' · en la <a class="lnk" href="ordenes.html?id=' + encodeURIComponent(f.novedad.ot_id) + '">' + esc(f.novedad.ot_id) + '</a>' : '') + '</div>' : '') +
       '<div class="sec">Services hechos</div>' + (svcs ? '<div class="lst">' + svcs + '</div>' : '<div class="muted" style="font-size:13px">Todavía no hay services cargados.</div>') +
       '<div class="sec">Lecturas de horas</div>' + (lect ? '<div class="lst">' + lect + '</div>' : '<div class="muted" style="font-size:13px">Sin lecturas.</div>') +
@@ -354,7 +362,8 @@ function resumenCarga(r) {
     '<div class="rc"><div class="n">' + cambia.length + '</div><div class="l">pasan a vencido o C + Caja</div></div>' +
     '<div class="rc"><div class="n">' + r.sin_cambio.length + '</div><div class="l">sin cambio de horas</div></div></div>';
   if (abre.length || cambia.length) h += '<div class="sec">Services' + (r.confirmado ? '' : ' que se van a pedir') + '</div><div class="lst">' + abre.concat(cambia).map(function (n) {
-    return '<div><b>' + esc(n.interno) + '</b><span class="badge ' + (GRAV[n.gravedad] || '') + '">' + esc(n.item) + '</span><span class="muted">' + hs(n.desde) + ' hs desde el último' + (n.accion === 'cambio' ? ' · antes: ' + esc(n.antes) : '') + '</span></div>';
+    return '<div><b>' + esc(n.interno) + '</b><span class="badge ' + (GRAV[n.gravedad] || '') + '">' + esc(n.item) + '</span>' + (n.proyectado ? '<span class="badge b-proy">Proyectado</span>' : '') +
+      '<span class="muted">' + hs(n.desde) + ' hs desde el último' + (n.proyectado && n.fecha_meta ? ' · llega a 300 hs el ' + fd(n.fecha_meta).slice(0, 5) + ' (≈' + hs(n.hs_sem) + ' hs/sem)' : '') + (n.accion === 'cambio' ? ' · antes: ' + esc(n.antes) : '') + '</span></div>';
   }).join('') + '</div>';
   if (cierra.length) h += '<div class="sec">Se cierran</div><div class="lst">' + cierra.map(n => '<div><b>' + esc(n.interno) + '</b><span>' + esc(n.item) + '</span><span class="muted">ya no corresponde</span></div>').join('') + '</div>';
   if (r.rechazadas.length) h += '<div class="aviso"><b>No se cargan (' + r.rechazadas.length + '):</b> la lectura es menor que la anterior — ' + r.rechazadas.map(x => esc(x.interno) + ' (' + hs(x.horas) + ' < ' + hs(x.anterior) + ' hs)').join(', ') + '</div>';
@@ -440,15 +449,15 @@ async function guardarBase() {
 }
 
 // ── Planilla para imprimir (estilo estándar de impresión, A4 vertical, solo informativa) ──
-const GRAV = { toca: 'amarilla', vencido: 'naranja', completo: 'roja', muy_vencido: 'roja' };
-const GRAV_TXT = { toca: 'Toca', vencido: 'Vencido', completo: 'C + Caja', muy_vencido: 'Muy vencido' };
+const GRAV = { proyectado: 'nov', toca: 'amarilla', vencido: 'naranja', completo: 'roja', muy_vencido: 'roja' };
+const GRAV_TXT = { proyectado: 'Proyectado', toca: 'Toca', vencido: 'Vencido', completo: 'C + Caja', muy_vencido: 'Muy vencido' };
 function imprimir() {
   if (!D) return;
   const l = D.filas.filter(f => PEND.indexOf(f.estado) > -1).sort(ordenPend);
   if (!l.length) return toast('No hay services pendientes para imprimir', 'ok');
   const cuenta = {}; l.forEach(f => { const g = GRAV[f.estado]; cuenta[g] = (cuenta[g] || 0) + 1; });
-  const tags = [['roja', 'C + Caja'], ['naranja', 'vencidos'], ['amarilla', 'toca']]
-    .filter(x => cuenta[x[0]]).map(x => ({ txt: cuenta[x[0]] + ' ' + x[1], cls: x[0] }));
+  const tags = [['roja', 'C + Caja'], ['naranja', 'vencidos'], ['amarilla', 'toca'], ['nov', 'proyectados']]
+    .filter(x => cuenta[x[0]]).map(x => ({ txt: cuenta[x[0]] + ' ' + x[1], cls: x[0] === 'nov' ? '' : x[0] }));
   const casillas = '<div class="cbs">' + ['M', 'T', 'N'].map(t => '<span class="cb"><i></i>' + t + '</span>').join('') + '</div>';
   const cont = document.getElementById('impresion');
   cont.innerHTML =
@@ -466,7 +475,7 @@ function imprimir() {
         '<td><span class="it">' + esc(f.ultimo_nombre || '—') + '</span><span class="sm">' + (f.svc_fecha ? fd(f.svc_fecha) : 'Sin fecha') + '</span></td>' +
         '<td><span class="it">' + hs(f.svc_horas) + ' hs</span></td>' +
         '<td><span class="it">' + esc(f.toca_nombre) + '</span><br><span class="mk ' + g + '">' + GRAV_TXT[f.estado] + '</span>' +
-          '<span class="sm">' + hs(f.desde) + ' hs del último' + (f.novedad && f.novedad.ot_id ? ' · OT ' + esc(f.novedad.ot_id) : '') + '</span></td>' +
+          '<span class="sm">' + hs(f.desde) + ' hs del último' + (f.estado === 'proyectado' && f.fecha_meta ? ' · 300 hs el ' + fd(f.fecha_meta).slice(0, 5) : '') + (f.novedad && f.novedad.ot_id ? ' · OT ' + esc(f.novedad.ot_id) : '') + '</span></td>' +
         '<td class="mano sep"></td><td class="mano"></td><td class="mano">' + casillas + '</td><td class="mano"></td></tr>';
     }).join('') + '</tbody></table>';
   impImprimir(cont);
