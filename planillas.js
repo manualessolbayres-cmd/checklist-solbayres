@@ -1,6 +1,6 @@
 // SIM Solbayres — Planillas de service (MTP 11 V.1): las completa a mano el mecánico y se archivan.
 // Salen impresas detrás de la OT de service. Son solo documentales: no se cargan en el sistema.
-const PLANILLA_REF = { codigo: 'MTP 11 V.1', vigencia: 'Vigencia 31/11/16' };
+const PLANILLA_REF = { codigo: 'MTP 11 V.1', vigencia: 'Vigencia 30/11/16' };
 const SVC_NOMBRES = { A: 'Service A', B: 'Service B', C: 'Service C', CC: 'Service C + Caja' };
 
 // Qué service es una OT: por su novedad de service o, si se cargó a mano, por lo escrito en las tareas ("service c + caja").
