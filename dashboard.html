@@ -646,7 +646,7 @@ function renderMosaico(lista) {
     else if (u.dias_sin_control === null) ctrl = '<div class="tile-ctrl no">⚫ Nunca</div>';
     else ctrl = '<div class="tile-ctrl no">⚫ ' + (u.dias_sin_control === 1 ? 'Ayer' : 'Hace ' + u.dias_sin_control + ' d') + '</div>';
     const peor = novsVisibles(u)[0];
-    if (u.en_taller && !u.controlada_hoy) ctrl = '<div class="tile-taller">🔧 En taller</div>';
+    if (u.en_taller) ctrl = '<div class="tile-taller">🔧 En taller</div>';
     return '<button type="button" class="tile ' + u.gravedad + (u.controlada_hoy || u.en_taller ? '' : ' sin-control') + (u.en_taller ? ' en-taller' : '') + '" onclick="abrirDetalle(\'' + esc(u.interno) + '\')">' +
       '<div class="tile-top"><div class="tile-num">' + esc(u.interno) + '</div>' + (u.novedades.length ? '<div class="tile-nov">' + u.novedades.length + '</div>' : '') + '</div>' +
       '<div class="tile-fam">' + esc(u.familia) + '</div>' + ctrl +
